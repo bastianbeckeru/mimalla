@@ -7,6 +7,10 @@ Biome enforces `type` over `interface`, `import type`, and the `@/*` alias for i
 - Carry intent in names, in code and in types. Code and types are self-explanatory, so they hold no comments; tool directives (`biome-ignore`, `@ts-expect-error`) are the only exception.
 - Write logs in English.
 
+## URLs
+
+- Write routes, path segments and query parameters in English, such as `/account` or `?program=`, even though the UI text is in Spanish. Slugs of catalog data, such as a program's, keep the language of the data.
+
 ## Errors
 
 - Let errors propagate. Catch only to recover locally or to give the user feedback.
