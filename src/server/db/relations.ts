@@ -41,6 +41,43 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.revision.curriculumId,
       alias: "curriculum_revisions",
     }),
+    maintainers: r.many.maintainer({
+      from: r.curriculum.id,
+      to: r.maintainer.curriculumId,
+    }),
+    proposals: r.many.proposal({
+      from: r.curriculum.id,
+      to: r.proposal.curriculumId,
+    }),
+  },
+  maintainer: {
+    curriculum: r.one.curriculum({
+      from: r.maintainer.curriculumId,
+      to: r.curriculum.id,
+      optional: false,
+    }),
+    user: r.one.user({
+      from: r.maintainer.userId,
+      to: r.user.id,
+      optional: false,
+    }),
+  },
+  proposal: {
+    curriculum: r.one.curriculum({
+      from: r.proposal.curriculumId,
+      to: r.curriculum.id,
+      optional: false,
+    }),
+    baseRevision: r.one.revision({
+      from: r.proposal.baseRevisionId,
+      to: r.revision.id,
+      optional: false,
+    }),
+    author: r.one.user({
+      from: r.proposal.authorId,
+      to: r.user.id,
+      optional: false,
+    }),
   },
   revision: {
     curriculum: r.one.curriculum({
