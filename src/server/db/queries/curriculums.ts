@@ -5,6 +5,10 @@ import { importFile } from "@/curriculum/import";
 import type { Database } from "@/server/db/database";
 import { curriculum, revision } from "@/server/db/schema";
 
+export function hashContent(content: string) {
+  return createHash("sha256").update(content).digest("hex");
+}
+
 type ImportCurriculumInput = {
   programId: string;
   file: string;
@@ -27,7 +31,7 @@ export async function importCurriculum(
   if (effectiveYear === null)
     return { ok: false, reason: "The file has no effective year." };
   const content = exportFile(imported.draft);
-  const contentHash = createHash("sha256").update(content).digest("hex");
+  const contentHash = hashContent(content);
 
   return db.transaction(async (tx) => {
     await tx

@@ -5,6 +5,10 @@ import type {
   ProgramParams,
 } from "@/server/db/queries/catalog";
 import * as catalog from "@/server/db/queries/catalog";
+import {
+  listInstitutionOptions,
+  listProgramOptions,
+} from "@/server/db/queries/institutions";
 
 export const CATALOG_TAG = "catalog";
 
@@ -46,6 +50,30 @@ const cachedCurriculum = unstable_cache(
   options,
 );
 
+export const getInstitutionOptions = unstable_cache(
+  () => listInstitutionOptions(db),
+  ["institution-options"],
+  options,
+);
+
+export const getProgramOptions = unstable_cache(
+  (institutionId: string) => listProgramOptions(db, institutionId),
+  ["program-options"],
+  options,
+);
+
+export const getCurrentRevision = unstable_cache(
+  (curriculumId: string) => catalog.findCurrentRevision(db, curriculumId),
+  ["current-revision"],
+  options,
+);
+
+const cachedCurriculumId = unstable_cache(
+  (params: CurriculumParams) => catalog.findCurriculumId(db, params),
+  ["curriculum-id"],
+  options,
+);
+
 function isListed<Params extends ProgramParams>(
   published: Params[],
   given: Params,
@@ -72,5 +100,11 @@ export async function getCurriculumFile(params: CurriculumParams) {
 export async function getCurriculum(params: CurriculumParams) {
   return isListed(await getCurriculumParams(), params)
     ? cachedCurriculum(params)
+    : null;
+}
+
+export async function getCurriculumId(params: CurriculumParams) {
+  return isListed(await getCurriculumParams(), params)
+    ? cachedCurriculumId(params)
     : null;
 }
