@@ -114,7 +114,7 @@ A change to a curriculum, made in the builder, that becomes its current revision
 _Avoid_: Pull request, suggestion, request
 
 **Conflict**:
-A field of a course that both a proposal and the current revision changed since the proposal started, so the proposal cannot be approved until its author updates it.
+A field that both a proposal and the current revision changed since the proposal started, in a course, an area, a track or the details of the curriculum, so the proposal cannot be approved until its author updates it.
 
 **Community approval**:
 The approval of a proposal that no maintainer answered in time, when other users approve it and nobody objects.

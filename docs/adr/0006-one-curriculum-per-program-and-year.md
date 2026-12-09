@@ -23,7 +23,7 @@ The risk of a single curriculum is a maintainer who stops answering, so no curri
 ## Consequences
 
 - Nobody approves their own proposal, except a maintainer in the curriculums they maintain. Admins can approve in any curriculum and reassign maintainers.
-- A proposal merges on its own when it starts from the current revision. Otherwise its changes are merged course by course and field by field, and it has a conflict only where both sides changed the same field of the same course.
+- A proposal merges on its own when it starts from the current revision. Otherwise its changes are merged item by item (courses, areas, tracks and the details of the curriculum) and field by field, and it has a conflict only where both sides changed the same field of the same item. A merge without conflicts that would leave an invalid curriculum, such as a prerequisite on a course the other side removed, is sent back to its author too.
 - A proposal cannot change the program or effective year of a curriculum; an admin corrects them.
 - A curriculum for a program not yet in the catalog is published like any other: its author creates the institution and the program in the same step (ADR 0008).
 - Curriculums are never deleted. An admin can archive one, and trajectories that use it keep working.
