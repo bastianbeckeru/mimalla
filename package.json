@@ -21,6 +21,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "bun scripts/seed.ts",
+    "db:import-curriculum": "bun scripts/import-curriculum.ts",
     "auth:grant-admin": "bun scripts/grant-admin.ts"
   },
   "dependencies": {

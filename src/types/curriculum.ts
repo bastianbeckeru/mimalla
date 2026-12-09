@@ -73,24 +73,19 @@ export type Institution = {
   acronym: string;
 };
 
-type Department = {
+export type Department = {
   name: string;
   acronym: string;
 };
 
 export type Schedule = "DAYTIME" | "EVENING";
 
-export type ProgramRecord = {
-  department: Department;
-  siesCode: string;
-  demreCode: number;
-  schedule: Schedule;
-};
-
-export type Program = ProgramRecord & {
+export type Program = {
   name: string;
   path: string;
   institution: Institution;
+  department: Department | null;
+  schedule: Schedule | null;
   effectiveYears: number[];
 };
 

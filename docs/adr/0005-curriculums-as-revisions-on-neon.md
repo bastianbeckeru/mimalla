@@ -4,7 +4,7 @@ status: accepted
 
 # Curriculums are stored as revisions of their curriculum file on Neon
 
-**Supersedes ADR 0001. Partly implemented: the `institution` and `program` tables on Neon (#53) and Google sign-in (#56). Curriculums and revisions come with #55.**
+**Supersedes ADR 0001. Partly implemented: the `institution` and `program` tables on Neon (#53) and Google sign-in (#56). Curriculums and revisions (#55).**
 
 Mi Malla becomes a hub where anyone can publish a curriculum and others propose changes to it (ADR 0006). Every version of a curriculum is a revision: an immutable, complete curriculum file stored in Postgres on Neon, accessed with Drizzle. A revision records its parent revision, its author, a message and a hash of its content, and each curriculum points to its current revision. Normalized tables, such as the courses of an institution or a search index, are projections of the current revisions and can be rebuilt from them at any time. We chose complete files over normalized tables as the source of truth because history, diffs, merges and opening a curriculum in the builder all work on whole curriculum files, and rebuilding an old version from normalized rows is costly and easy to get wrong.
 

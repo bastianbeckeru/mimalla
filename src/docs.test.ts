@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const REPO_ROOT = path.resolve(import.meta.dir, "..");
-const PATH_BASES = ["", "src", "src/server/db/curriculums"].map((base) =>
+const PATH_BASES = ["", "src", "src/server/db/sample-curriculums"].map((base) =>
   path.join(REPO_ROOT, base),
 );
 const FOLDERS = new Set(

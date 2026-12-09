@@ -2,12 +2,12 @@ import { Suspense } from "react";
 import ClientSideDashboard, {
   DashboardLoader,
 } from "@/components/dashboard/client-side-dashboard";
-import { getCatalog } from "@/server/db/curriculums";
+import { getCatalog } from "@/server/catalog";
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
   return (
     <Suspense fallback={<DashboardLoader />}>
-      <ClientSideDashboard catalog={getCatalog()} />
+      <ClientSideDashboard catalog={await getCatalog()} />
     </Suspense>
   );
 }

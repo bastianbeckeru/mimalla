@@ -100,9 +100,11 @@ export default function ProgramHeader({
               className="h-3.5 self-center! max-md:hidden"
             />
           )}
-          <MetaItem icon={<Sun />}>
-            {program.schedule === "DAYTIME" ? "Diurna" : "Vespertina"}
-          </MetaItem>
+          {program.schedule && (
+            <MetaItem icon={<Sun />}>
+              {program.schedule === "DAYTIME" ? "Diurna" : "Vespertina"}
+            </MetaItem>
+          )}
           <MetaItem icon={<Clock />}>{getDuration(curriculum)}</MetaItem>
         </ul>
       </div>
