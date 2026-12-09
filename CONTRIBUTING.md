@@ -114,7 +114,7 @@ Curriculums live in the database as revisions (ADR 0005). Each revision is a cur
    bun run db:import-curriculum derecho_2023.malla --program udp/derecho --author <email> --message "Malla 2023" [--verified] [--site https://mimalla.vercel.app]
    ```
 
-   `--author` is the email of a user who has signed in. `--site` refreshes the cached catalog of that running app, and needs its `REVALIDATE_SECRET`. A new program or institution is added to `src/server/db/programs.ts` and loaded with `bun run db:seed` first, without `--samples`.
+   `--author` is the email of a user who has signed in. `--site` refreshes the cached catalog of that running app, and needs its `REVALIDATE_SECRET`. The command refuses a file whose program name differs from the program's. Until contributors can create programs in the app (#59), a new program or institution is added to `src/server/db/programs.ts` and loaded with `bun run db:seed`, without `--samples`. The seed rewrites the name and metadata of every program listed there. `--samples` refuses to run against a database with an admin, such as production.
 
 ## License
 

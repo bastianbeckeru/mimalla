@@ -3,10 +3,10 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { db } from "@/server/db/client";
 import { SEED_INSTITUTIONS } from "@/server/db/programs";
-import { findProgramId } from "@/server/db/queries/catalog";
+import { findProgramByParams } from "@/server/db/queries/catalog";
 import { importCurriculum } from "@/server/db/queries/curriculums";
-import { user } from "@/server/db/schema";
-import { seedCatalog } from "@/server/db/seed";
+import { hasAdmin } from "@/server/db/queries/users";
+import { seedCatalog, seedSampleAuthor } from "@/server/db/seed";
 
 const SAMPLES = path.join(
   import.meta.dir,
@@ -16,15 +16,14 @@ const SAMPLES = path.join(
   "db",
   "sample-curriculums",
 );
-const SAMPLE_AUTHOR = {
-  name: "Mi Malla",
-  email: "samples@mimalla.invalid",
-  username: "mimalla-samples",
-};
-
 const { values } = parseArgs({
   options: { samples: { type: "boolean", default: false } },
 });
+
+if (values.samples && (await hasAdmin(db)))
+  throw new Error(
+    "This database has an admin, so it looks like production. Sample curriculums go only into development databases.",
+  );
 
 await seedCatalog(db, SEED_INSTITUTIONS);
 console.log(
@@ -32,29 +31,25 @@ console.log(
 );
 
 if (values.samples) {
-  await db.insert(user).values(SAMPLE_AUTHOR).onConflictDoNothing();
-  const author = await db.query.user.findFirst({
-    where: { email: SAMPLE_AUTHOR.email },
-  });
-  if (!author) throw new Error("The sample author was not saved");
+  const authorId = await seedSampleAuthor(db);
 
   let created = 0;
   for (const institutionAcronym of readdirSync(SAMPLES)) {
     for (const file of readdirSync(path.join(SAMPLES, institutionAcronym))) {
       const programSlug = file.replace(/_\d+\.malla$/, "");
-      const programId = await findProgramId(db, {
+      const program = await findProgramByParams(db, {
         institutionAcronym,
         programSlug,
       });
-      if (!programId)
+      if (!program)
         throw new Error(`${file} names a program missing from programs.ts`);
       const result = await importCurriculum(db, {
-        programId,
+        programId: program.id,
         file: readFileSync(
           path.join(SAMPLES, institutionAcronym, file),
           "utf8",
         ),
-        authorId: author.id,
+        authorId,
         message: "Malla de ejemplo",
         verified: false,
       });

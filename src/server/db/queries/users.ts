@@ -66,18 +66,50 @@ export async function changeUsername(
     columns: { id: true },
     where: { username, id: { ne: userId } },
   });
-  if (owner)
-    return { ok: false, reason: "Ese nombre de usuario ya está en uso." };
+  if (owner) return { ok: false, reason: USERNAME_TAKEN };
 
-  await db.update(user).set({ username }).where(eq(user.id, userId));
+  try {
+    await db.update(user).set({ username }).where(eq(user.id, userId));
+  } catch (error) {
+    if (isUniqueViolation(error)) return { ok: false, reason: USERNAME_TAKEN };
+    throw error;
+  }
   return { ok: true, username };
+}
+
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+const USERNAME_TAKEN = "Ese nombre de usuario ya está en uso.";
+
+function isUniqueViolation(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return (
+    ("code" in error && error.code === "23505") ||
+    isUniqueViolation(error.cause)
+  );
+}
+
+export function findUserByEmail(db: Database, email: string) {
+  return db.query.user.findFirst({
+    columns: { id: true },
+    where: { email: normalizeEmail(email) },
+  });
+}
+
+export async function hasAdmin(db: Database) {
+  return Boolean(
+    await db.query.user.findFirst({
+      columns: { id: true },
+      where: { isAdmin: true },
+    }),
+  );
 }
 
 export async function grantAdmin(db: Database, email: string) {
   const granted = await db
     .update(user)
     .set({ isAdmin: true })
-    .where(eq(user.email, email.trim().toLowerCase()))
+    .where(eq(user.email, normalizeEmail(email)))
     .returning({ id: user.id });
   if (granted.length === 0) throw new Error(`No user signed up with ${email}`);
 }

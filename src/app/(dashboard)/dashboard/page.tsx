@@ -4,10 +4,14 @@ import ClientSideDashboard, {
 } from "@/components/dashboard/client-side-dashboard";
 import { getCatalog } from "@/server/catalog";
 
-export default async function DashboardPage() {
+async function DashboardWithCatalog() {
+  return <ClientSideDashboard catalog={await getCatalog()} />;
+}
+
+export default function DashboardPage() {
   return (
     <Suspense fallback={<DashboardLoader />}>
-      <ClientSideDashboard catalog={await getCatalog()} />
+      <DashboardWithCatalog />
     </Suspense>
   );
 }

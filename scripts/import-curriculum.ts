@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { importFile } from "@/curriculum/import";
 import { db } from "@/server/db/client";
-import { findProgramId } from "@/server/db/queries/catalog";
+import { findProgramByParams } from "@/server/db/queries/catalog";
 import { importCurriculum } from "@/server/db/queries/curriculums";
+import { findUserByEmail } from "@/server/db/queries/users";
 
 const USAGE =
   "Usage: bun run db:import-curriculum <file.malla> --program <institution>/<program> --author <email> --message <text> [--verified] [--site <url>]";
@@ -33,16 +35,24 @@ const secret = process.env.REVALIDATE_SECRET;
 if (values.site && !secret)
   throw new Error("--site needs REVALIDATE_SECRET, the secret of that app");
 
-const programId = await findProgramId(db, { institutionAcronym, programSlug });
-if (!programId) throw new Error(`No program ${values.program}`);
-const author = await db.query.user.findFirst({
-  where: { email: values.author },
+const program = await findProgramByParams(db, {
+  institutionAcronym,
+  programSlug,
 });
+if (!program) throw new Error(`No program ${values.program}`);
+const author = await findUserByEmail(db, values.author);
 if (!author) throw new Error(`No user signed up with ${values.author}`);
 
+const text = readFileSync(file, "utf8");
+const parsed = importFile(text);
+if (parsed.ok && parsed.draft.curriculum.programName !== program.name)
+  throw new Error(
+    `${file} is a curriculum of "${parsed.draft.curriculum.programName}", not of ${values.program} ("${program.name}")`,
+  );
+
 const result = await importCurriculum(db, {
-  programId,
-  file: readFileSync(file, "utf8"),
+  programId: program.id,
+  file: text,
   authorId: author.id,
   message: values.message,
   verified: values.verified,

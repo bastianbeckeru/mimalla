@@ -1,4 +1,5 @@
 import { getCurriculumFile, getCurriculumParams } from "@/server/catalog";
+import type { CurriculumParams } from "@/server/db/queries/catalog";
 
 export const dynamic = "force-static";
 
@@ -11,11 +12,7 @@ export async function GET(
   {
     params,
   }: {
-    params: Promise<{
-      institutionAcronym: string;
-      programSlug: string;
-      effectiveYear: string;
-    }>;
+    params: Promise<CurriculumParams>;
   },
 ) {
   const file = await getCurriculumFile(await params);

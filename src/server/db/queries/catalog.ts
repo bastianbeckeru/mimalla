@@ -107,8 +107,15 @@ function findProgram(
   });
 }
 
-export async function findProgramId(db: Database, params: ProgramParams) {
-  return (await findProgram(db, params))?.id ?? null;
+export async function findProgramByParams(
+  db: Database,
+  { institutionAcronym, programSlug }: ProgramParams,
+) {
+  const found = await db.query.program.findFirst({
+    columns: { id: true, name: true },
+    where: { slug: programSlug, institution: { slug: institutionAcronym } },
+  });
+  return found ?? null;
 }
 
 export async function getProgram(

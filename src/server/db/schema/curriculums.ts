@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   check,
+  index,
   integer,
   jsonb,
   snakeCase,
@@ -35,22 +36,29 @@ export const curriculum = snakeCase.table(
     ),
     check(
       "curriculum_status_check",
-      sql`${t.status} in ('published', 'archived')`,
+      sql`${t.status} in (${sql.raw(CURRICULUM_STATUSES.map((s) => `'${s}'`).join(", "))})`,
     ),
   ],
 );
 
-export const revision = snakeCase.table("revision", {
-  id: pk("revision"),
-  curriculumId: text()
-    .notNull()
-    .references(() => curriculum.id),
-  parentRevisionId: text().references((): AnyPgColumn => revision.id),
-  content: jsonb().notNull(),
-  contentHash: text().notNull(),
-  authorId: text()
-    .notNull()
-    .references(() => user.id),
-  message: text().notNull(),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-});
+export const revision = snakeCase.table(
+  "revision",
+  {
+    id: pk("revision"),
+    curriculumId: text()
+      .notNull()
+      .references(() => curriculum.id),
+    parentRevisionId: text().references((): AnyPgColumn => revision.id),
+    content: jsonb().notNull(),
+    contentHash: text().notNull(),
+    authorId: text()
+      .notNull()
+      .references(() => user.id),
+    message: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("revision_curriculum_id_idx").on(t.curriculumId),
+    index("revision_author_id_idx").on(t.authorId),
+  ],
+);

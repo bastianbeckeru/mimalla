@@ -1,4 +1,10 @@
-import { boolean, snakeCase, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  snakeCase,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 import { pk } from "@/server/db/columns";
 
 const createdAt = () =>
@@ -22,36 +28,44 @@ export const user = snakeCase.table("user", {
   updatedAt: updatedAt(),
 });
 
-export const session = snakeCase.table("session", {
-  id: pk("session"),
-  userId: text()
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  token: text().notNull().unique("session_token_key"),
-  expiresAt: timestamp({ withTimezone: true }).notNull(),
-  ipAddress: text(),
-  userAgent: text(),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const session = snakeCase.table(
+  "session",
+  {
+    id: pk("session"),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    token: text().notNull().unique("session_token_key"),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    ipAddress: text(),
+    userAgent: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("session_user_id_idx").on(t.userId)],
+);
 
-export const account = snakeCase.table("account", {
-  id: pk("account"),
-  userId: text()
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  accountId: text().notNull(),
-  providerId: text().notNull(),
-  accessToken: text(),
-  refreshToken: text(),
-  idToken: text(),
-  accessTokenExpiresAt: timestamp({ withTimezone: true }),
-  refreshTokenExpiresAt: timestamp({ withTimezone: true }),
-  scope: text(),
-  password: text(),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const account = snakeCase.table(
+  "account",
+  {
+    id: pk("account"),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accountId: text().notNull(),
+    providerId: text().notNull(),
+    accessToken: text(),
+    refreshToken: text(),
+    idToken: text(),
+    accessTokenExpiresAt: timestamp({ withTimezone: true }),
+    refreshTokenExpiresAt: timestamp({ withTimezone: true }),
+    scope: text(),
+    password: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("account_user_id_idx").on(t.userId)],
+);
 
 export const verification = snakeCase.table("verification", {
   id: pk("verification"),

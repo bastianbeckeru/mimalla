@@ -124,7 +124,7 @@ A user who approves or closes the proposals of a curriculum and changes it direc
 _Avoid_: Owner, author, moderator
 
 **Admin**:
-A Mi Malla operator who can approve proposals in any curriculum, assign maintainers, verify and archive curriculums, and add institutions and programs.
+A Mi Malla operator who can approve proposals in any curriculum, assign maintainers, verify and archive curriculums, and correct, merge or discontinue institutions and programs (ADR 0008).
 _Avoid_: Moderator, superadmin
 
 **Community curriculum**:

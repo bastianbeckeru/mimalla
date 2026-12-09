@@ -46,38 +46,31 @@ const cachedCurriculum = unstable_cache(
   options,
 );
 
-async function isPublishedProgram({
-  institutionAcronym,
-  programSlug,
-}: ProgramParams) {
-  return (await getProgramParams()).some(
-    (params) =>
-      params.institutionAcronym === institutionAcronym &&
-      params.programSlug === programSlug,
-  );
-}
-
-async function isPublishedCurriculum(given: CurriculumParams) {
-  return (await getCurriculumParams()).some(
-    (params) =>
-      params.institutionAcronym === given.institutionAcronym &&
-      params.programSlug === given.programSlug &&
-      params.effectiveYear === given.effectiveYear,
+function isListed<Params extends ProgramParams>(
+  published: Params[],
+  given: Params,
+) {
+  return published.some((params) =>
+    Object.keys(params).every(
+      (key) => params[key as keyof Params] === given[key as keyof Params],
+    ),
   );
 }
 
 export async function getProgram(params: ProgramParams) {
-  return (await isPublishedProgram(params)) ? cachedProgram(params) : null;
+  return isListed(await getProgramParams(), params)
+    ? cachedProgram(params)
+    : null;
 }
 
 export async function getCurriculumFile(params: CurriculumParams) {
-  return (await isPublishedCurriculum(params))
+  return isListed(await getCurriculumParams(), params)
     ? cachedCurriculumFile(params)
     : null;
 }
 
 export async function getCurriculum(params: CurriculumParams) {
-  return (await isPublishedCurriculum(params))
+  return isListed(await getCurriculumParams(), params)
     ? cachedCurriculum(params)
     : null;
 }

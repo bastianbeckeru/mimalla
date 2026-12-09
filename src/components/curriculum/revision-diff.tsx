@@ -4,7 +4,9 @@ import { cn } from "cn";
 import { Minus, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import CourseCard from "@/components/curriculum/course-card";
-import RevisionChanges from "@/components/curriculum/revision-changes";
+import RevisionChanges, {
+  CHANGE_KIND_LABELS,
+} from "@/components/curriculum/revision-changes";
 import { getCourseColor } from "@/curriculum/colors";
 import {
   getCourseCards,
@@ -24,25 +26,22 @@ import type { ChangeKind } from "@/types/revision";
 
 const KIND_MARKS: Record<
   ChangeKind,
-  { surface: string; badge: string; icon: typeof Plus; label: string }
+  { surface: string; badge: string; icon: typeof Plus }
 > = {
   added: {
     surface: "ring-success ring-2",
     badge: "bg-success",
     icon: Plus,
-    label: "nuevo",
   },
   removed: {
     surface: "ring-destructive ring-2",
     badge: "bg-destructive",
     icon: Minus,
-    label: "eliminado",
   },
   changed: {
     surface: "ring-warning ring-2",
     badge: "bg-warning",
     icon: Pencil,
-    label: "modificado",
   },
 };
 
@@ -172,7 +171,7 @@ export default function RevisionDiff({
                 decoration={kind && <ChangeMark kind={kind} />}
                 label={
                   kind
-                    ? `${card.course.name}, ${KIND_MARKS[kind].label}`
+                    ? `${card.course.name}, ${CHANGE_KIND_LABELS[kind].toLowerCase()}`
                     : undefined
                 }
                 color={getCourseColor(curriculum, card.course)}
