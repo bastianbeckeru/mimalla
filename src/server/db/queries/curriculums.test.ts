@@ -87,6 +87,23 @@ describe("importCurriculum", () => {
     expect(await db.select().from(revision)).toHaveLength(1);
   });
 
+  test("verifies the current revision when the same file comes verified", async () => {
+    const { db, authorId, programId } = await setUp();
+    const input = {
+      programId,
+      file: readSample("udp/derecho_2023.malla"),
+      authorId,
+      message: "Importada",
+    };
+
+    const first = await importCurriculum(db, { ...input, verified: false });
+    await importCurriculum(db, { ...input, verified: true });
+
+    if (!first.ok) throw new Error("Import failed");
+    const saved = await db.query.curriculum.findFirst();
+    expect(saved?.verifiedRevisionId).toBe(first.revisionId);
+  });
+
   test("adds a changed file as a child of the current revision", async () => {
     const { db, authorId, programId } = await setUp();
     const file = readSample("udp/derecho_2023.malla");
@@ -183,7 +200,6 @@ describe("catalog queries", () => {
       name: "Derecho",
       path: "udp/derecho",
       institution: { name: "Universidad Diego Portales", acronym: "UDP" },
-      department: { name: "Facultad de Derecho", acronym: "FD" },
       schedule: "DAYTIME",
       effectiveYears: [2023],
     });

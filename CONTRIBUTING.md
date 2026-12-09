@@ -34,10 +34,10 @@ The catalog reads curriculums from the database, so the app needs `DATABASE_URL`
 
 ```sh
 bun run db:migrate
-bun run db:seed
+bun run db:seed --samples
 ```
 
-The seed adds the institutions and programs of the catalog and a few sample curriculums, authored by a sample user. Signing in also needs the Better Auth and Google variables (see `.env.example`). Database tests run on PGlite, without any of them.
+The seed adds the institutions and programs of the catalog, and `--samples` a few sample curriculums authored by a sample user. Never pass `--samples` against the production database. Signing in also needs the Better Auth and Google variables (see `.env.example`). Database tests run on PGlite, without any of them.
 
 Admins are named only by a script run against the production database: `bun run auth:grant-admin <email>`, for a user who has already signed in once.
 
@@ -114,7 +114,7 @@ Curriculums live in the database as revisions (ADR 0005). Each revision is a cur
    bun run db:import-curriculum derecho_2023.malla --program udp/derecho --author <email> --message "Malla 2023" [--verified] [--site https://mimalla.vercel.app]
    ```
 
-   `--author` is the email of a user who has signed in. `--site` refreshes the cached catalog of that running app, and needs its `REVALIDATE_SECRET`. A new program or institution is added to `src/server/db/programs.ts` and loaded with `bun run db:seed` first.
+   `--author` is the email of a user who has signed in. `--site` refreshes the cached catalog of that running app, and needs its `REVALIDATE_SECRET`. A new program or institution is added to `src/server/db/programs.ts` and loaded with `bun run db:seed` first, without `--samples`.
 
 ## License
 

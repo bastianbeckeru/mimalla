@@ -13,7 +13,7 @@ import { pk } from "@/server/db/columns";
 import { user } from "@/server/db/schema/auth";
 import { program } from "@/server/db/schema/catalog";
 
-export const CURRICULUM_STATUSES = ["published", "archived"] as const;
+const CURRICULUM_STATUSES = ["published", "archived"] as const;
 
 export const curriculum = snakeCase.table(
   "curriculum",

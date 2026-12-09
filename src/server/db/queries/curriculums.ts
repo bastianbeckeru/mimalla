@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { exportFile } from "@/curriculum/export";
 import { importFile } from "@/curriculum/import";
 import type { Database } from "@/server/db/database";
@@ -30,43 +30,58 @@ export async function importCurriculum(
   const contentHash = createHash("sha256").update(content).digest("hex");
 
   return db.transaction(async (tx) => {
-    const existing = await tx.query.curriculum.findFirst({
-      where: { programId, effectiveYear },
-      with: { currentRevision: { columns: { id: true, contentHash: true } } },
-    });
-    const curriculumId =
-      existing?.id ??
-      (await tx
-        .insert(curriculum)
-        .values({ programId, effectiveYear })
-        .returning({ id: curriculum.id })
-        .then(([row]) => row?.id));
-    if (!curriculumId) throw new Error("The curriculum was not saved");
-
-    const current = existing?.currentRevision;
-    if (current?.contentHash === contentHash)
-      return { ok: true, created: false, curriculumId, revisionId: current.id };
-
-    const [inserted] = await tx
-      .insert(revision)
-      .values({
-        curriculumId,
-        parentRevisionId: current?.id ?? null,
-        content: JSON.parse(content),
-        contentHash,
-        authorId,
-        message,
+    await tx
+      .insert(curriculum)
+      .values({ programId, effectiveYear })
+      .onConflictDoNothing();
+    const [locked] = await tx
+      .select({
+        id: curriculum.id,
+        currentRevisionId: curriculum.currentRevisionId,
       })
-      .returning({ id: revision.id });
-    if (!inserted) throw new Error("The revision was not saved");
+      .from(curriculum)
+      .where(
+        and(
+          eq(curriculum.programId, programId),
+          eq(curriculum.effectiveYear, effectiveYear),
+        ),
+      )
+      .for("update");
+    if (!locked) throw new Error("The curriculum was not saved");
+    const curriculumId = locked.id;
+
+    const current = locked.currentRevisionId
+      ? await tx.query.revision.findFirst({
+          columns: { id: true, contentHash: true },
+          where: { id: locked.currentRevisionId },
+        })
+      : undefined;
+
+    let revisionId = current?.id;
+    const created = current?.contentHash !== contentHash;
+    if (created) {
+      const [inserted] = await tx
+        .insert(revision)
+        .values({
+          curriculumId,
+          parentRevisionId: current?.id ?? null,
+          content: JSON.parse(content),
+          contentHash,
+          authorId,
+          message,
+        })
+        .returning({ id: revision.id });
+      revisionId = inserted?.id;
+    }
+    if (!revisionId) throw new Error("The revision was not saved");
 
     await tx
       .update(curriculum)
       .set({
-        currentRevisionId: inserted.id,
-        ...(verified && { verifiedRevisionId: inserted.id }),
+        currentRevisionId: revisionId,
+        ...(verified && { verifiedRevisionId: revisionId }),
       })
       .where(eq(curriculum.id, curriculumId));
-    return { ok: true, created: true, curriculumId, revisionId: inserted.id };
+    return { ok: true, created, curriculumId, revisionId };
   });
 }

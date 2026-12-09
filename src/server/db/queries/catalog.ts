@@ -6,38 +6,45 @@ import type {
   Program,
 } from "@/types/curriculum";
 
-type ProgramParams = {
+export type ProgramParams = {
   institutionAcronym: string;
   programSlug: string;
 };
 
-type CurriculumParams = ProgramParams & {
+export type CurriculumParams = ProgramParams & {
   effectiveYear: string;
 };
 
 const OTHER_PROGRAMS_DEPARTMENT = "Otros programas";
 
+const PUBLISHED_YEARS = {
+  columns: { effectiveYear: true },
+  where: {
+    status: "published",
+    currentRevisionId: { isNotNull: true },
+  },
+  orderBy: { effectiveYear: "desc" },
+} as const;
+
 const byName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name, "es");
 
-function findPublishedPrograms(db: Database) {
-  return db.query.program.findMany({
-    with: {
-      institution: true,
-      curriculums: {
-        columns: { effectiveYear: true },
-        where: { status: "published", currentRevisionId: { isNotNull: true } },
-        orderBy: { effectiveYear: "desc" },
-      },
-    },
+const toProgramPath = (
+  institution: { slug: string },
+  program: { slug: string },
+) => `${institution.slug}/${program.slug}`;
+
+async function findPublishedPrograms(db: Database) {
+  const programs = await db.query.program.findMany({
+    with: { institution: true, curriculums: PUBLISHED_YEARS },
   });
+  return programs.filter((program) => program.curriculums.length > 0);
 }
 
 export async function getCatalog(db: Database): Promise<CatalogInstitution[]> {
   const institutions = new Map<string, CatalogInstitution>();
 
   for (const program of await findPublishedPrograms(db)) {
-    if (program.curriculums.length === 0) continue;
     const { institution } = program;
     const catalogInstitution = institutions.get(institution.id) ?? {
       name: institution.name,
@@ -57,7 +64,7 @@ export async function getCatalog(db: Database): Promise<CatalogInstitution[]> {
     }
     department.programs.push({
       name: program.name,
-      path: `${institution.slug}/${program.slug}`,
+      path: toProgramPath(institution, program),
       effectiveYears: program.curriculums.map((c) => c.effectiveYear),
     });
   }
@@ -72,12 +79,10 @@ export async function getCatalog(db: Database): Promise<CatalogInstitution[]> {
 }
 
 export async function getProgramParams(db: Database): Promise<ProgramParams[]> {
-  return (await findPublishedPrograms(db))
-    .filter((program) => program.curriculums.length > 0)
-    .map((program) => ({
-      institutionAcronym: program.institution.slug,
-      programSlug: program.slug,
-    }));
+  return (await findPublishedPrograms(db)).map((program) => ({
+    institutionAcronym: program.institution.slug,
+    programSlug: program.slug,
+  }));
 }
 
 export async function getCurriculumParams(
@@ -92,32 +97,18 @@ export async function getCurriculumParams(
   );
 }
 
-export async function findProgramId(db: Database, programPath: string) {
-  const [institutionAcronym = "", programSlug = ""] = programPath.split("/");
-  const program = await findProgram(db, { institutionAcronym, programSlug });
-  return program?.id ?? null;
-}
-
-async function findProgram(
+function findProgram(
   db: Database,
   { institutionAcronym, programSlug }: ProgramParams,
 ) {
-  const institution = await db.query.institution.findFirst({
-    columns: { id: true },
-    where: { slug: institutionAcronym },
-  });
-  if (!institution) return null;
   return db.query.program.findFirst({
-    where: { institutionId: institution.id, slug: programSlug },
-    with: {
-      institution: true,
-      curriculums: {
-        columns: { effectiveYear: true },
-        where: { status: "published", currentRevisionId: { isNotNull: true } },
-        orderBy: { effectiveYear: "desc" },
-      },
-    },
+    where: { slug: programSlug, institution: { slug: institutionAcronym } },
+    with: { institution: true, curriculums: PUBLISHED_YEARS },
   });
+}
+
+export async function findProgramId(db: Database, params: ProgramParams) {
+  return (await findProgram(db, params))?.id ?? null;
 }
 
 export async function getProgram(
@@ -128,12 +119,11 @@ export async function getProgram(
   if (!program || program.curriculums.length === 0) return null;
   return {
     name: program.name,
-    path: `${program.institution.slug}/${program.slug}`,
+    path: toProgramPath(program.institution, program),
     institution: {
       name: program.institution.name,
       acronym: program.institution.acronym,
     },
-    department: program.metadata.department ?? null,
     schedule: program.metadata.schedule ?? null,
     effectiveYears: program.curriculums.map((c) => c.effectiveYear),
   };
@@ -141,16 +131,17 @@ export async function getProgram(
 
 export async function getCurriculumFile(
   db: Database,
-  params: CurriculumParams,
+  { institutionAcronym, programSlug, effectiveYear }: CurriculumParams,
 ) {
-  const program = await findProgram(db, params);
-  if (!program) return null;
   const found = await db.query.curriculum.findFirst({
     columns: {},
     where: {
-      programId: program.id,
-      effectiveYear: Number(params.effectiveYear),
+      effectiveYear: Number(effectiveYear),
       status: "published",
+      program: {
+        slug: programSlug,
+        institution: { slug: institutionAcronym },
+      },
     },
     with: { currentRevision: { columns: { content: true } } },
   });

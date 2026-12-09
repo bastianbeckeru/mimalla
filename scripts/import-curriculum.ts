@@ -18,12 +18,22 @@ const { values, positionals } = parseArgs({
   },
 });
 const [file] = positionals;
-if (!file || !values.program || !values.author || !values.message) {
+const [institutionAcronym, programSlug] = values.program?.split("/") ?? [];
+if (
+  !file ||
+  !institutionAcronym ||
+  !programSlug ||
+  !values.author ||
+  !values.message
+) {
   console.error(USAGE);
   process.exit(1);
 }
+const secret = process.env.REVALIDATE_SECRET;
+if (values.site && !secret)
+  throw new Error("--site needs REVALIDATE_SECRET, the secret of that app");
 
-const programId = await findProgramId(db, values.program);
+const programId = await findProgramId(db, { institutionAcronym, programSlug });
 if (!programId) throw new Error(`No program ${values.program}`);
 const author = await db.query.user.findFirst({
   where: { email: values.author },
@@ -47,7 +57,7 @@ console.log(
 if (values.site) {
   const response = await fetch(new URL("/api/revalidate", values.site), {
     method: "POST",
-    headers: { Authorization: `Bearer ${process.env.REVALIDATE_SECRET}` },
+    headers: { Authorization: `Bearer ${secret}` },
   });
   if (!response.ok)
     throw new Error(`Revalidation failed with status ${response.status}`);
