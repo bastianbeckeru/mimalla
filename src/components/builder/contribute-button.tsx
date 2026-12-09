@@ -61,7 +61,7 @@ export default function ContributeButton({
           </DialogTitle>
           <DialogDescription>
             {saved.source
-              ? `Tus cambios a ${saved.source.path} llegan como propuesta a quienes mantienen la malla. Si la mantienes tú, se publican de inmediato.`
+              ? `Revisa tus cambios a ${saved.source.path} antes de enviarlos.`
               : "Tu malla queda pública en el catálogo como malla de la comunidad, y tú quedas como su mantenedor."}
           </DialogDescription>
         </DialogHeader>

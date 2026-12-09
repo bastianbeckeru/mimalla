@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import type { ContributionResult } from "@/types/contributions";
+import { FILE_TOO_LARGE, MAX_FILE_LENGTH } from "@/utils/contribution-requests";
 
 const LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/deed.es";
 
@@ -113,10 +114,17 @@ export function useSubmitContribution() {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  function submit(send: () => Promise<ContributionResult>) {
+  function submit<Request extends { file: string }>(
+    request: Request,
+    send: (request: Request) => Promise<ContributionResult>,
+  ) {
+    if (request.file.length > MAX_FILE_LENGTH) {
+      setError(FILE_TOO_LARGE);
+      return;
+    }
     setError(null);
     startTransition(async () => {
-      const result = await send();
+      const result = await send(request);
       if (!result.ok) {
         setError(result.reason);
         return;

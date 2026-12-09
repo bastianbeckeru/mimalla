@@ -9,6 +9,8 @@ import {
   ProposalFields,
   useSubmitContribution,
 } from "@/components/builder/contribution-fields";
+import ContributionReview from "@/components/builder/contribution-review";
+import { useContributionTarget } from "@/components/builder/use-contribution-target";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { FieldError, FieldGroup } from "@/components/ui/field";
@@ -26,26 +28,34 @@ export default function ProposalForm({
 }) {
   const [message, setMessage] = useState<ContributionMessage>(EMPTY_MESSAGE);
   const { submit, isPending, error } = useSubmitContribution();
+  const target = useContributionTarget(source.curriculumId);
+  const isProposal = target?.isMaintainer === false;
   const isComplete =
-    message.title.trim() !== "" && (!needsLicense || message.acceptLicense);
+    Boolean(target) &&
+    (!isProposal || message.title.trim() !== "") &&
+    (!needsLicense || message.acceptLicense);
 
   return (
     <form
       className="flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
-        submit(() =>
-          proposeFromBuilder({
+        submit(
+          {
             ...message,
             file: exportFile(draft),
             curriculumId: source.curriculumId,
             baseRevisionId: source.revisionId,
-          }),
+          },
+          proposeFromBuilder,
         );
       }}
     >
       <FieldGroup className="gap-4">
-        <ProposalFields message={message} onChange={setMessage} />
+        <ContributionReview draft={draft} target={target} />
+        {isProposal && (
+          <ProposalFields message={message} onChange={setMessage} />
+        )}
         {needsLicense && (
           <LicenseField message={message} onChange={setMessage} />
         )}
@@ -56,7 +66,11 @@ export default function ProposalForm({
           Cancelar
         </DialogClose>
         <Button type="submit" disabled={!isComplete || isPending}>
-          {isPending ? "Enviando…" : "Enviar propuesta"}
+          {isPending
+            ? "Enviando…"
+            : isProposal
+              ? "Enviar propuesta"
+              : "Publicar cambios"}
         </Button>
       </DialogFooter>
     </form>

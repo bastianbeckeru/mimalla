@@ -12,8 +12,10 @@ import {
   ProposalFields,
   useSubmitContribution,
 } from "@/components/builder/contribution-fields";
+import ContributionReview from "@/components/builder/contribution-review";
 import { OptionalLabel } from "@/components/builder/details-form";
 import { useCatalogOptions } from "@/components/builder/use-catalog-options";
+import { useContributionTarget } from "@/components/builder/use-contribution-target";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import {
@@ -35,6 +37,7 @@ import type {
   ProgramOption,
   PublishRequest,
 } from "@/types/contributions";
+import { findSameInstitution, findSameProgram } from "@/utils/catalog-search";
 import { COUNTRY_CODES, getCountryName } from "@/utils/countries";
 
 const COUNTRIES = COUNTRY_CODES.map((code) => ({
@@ -118,15 +121,31 @@ export default function PublishForm({
       ? `/api/institutions/${institution.id}/programs`
       : null,
   );
-  const isProposal =
-    program !== null &&
-    program !== "new" &&
-    effectiveYear !== null &&
-    program.effectiveYears.includes(effectiveYear);
+  const chosenProgram = program !== null && program !== "new" ? program : null;
+  const existing = chosenProgram?.curriculums.find(
+    (curriculum) => curriculum.effectiveYear === effectiveYear,
+  );
+  const target = useContributionTarget(existing?.id ?? null);
+  const isProposal = existing !== undefined && target?.isMaintainer !== true;
+  const sameInstitution =
+    institution === "new" && country !== ""
+      ? findSameInstitution(institutions ?? [], {
+          name: institutionQuery,
+          acronym,
+          country,
+        })
+      : undefined;
+  const sameProgram =
+    program === "new"
+      ? findSameProgram(programs ?? [], { name: programQuery, department })
+      : undefined;
   const isComplete =
     institution !== null &&
     program !== null &&
     (institution !== "new" || country !== "") &&
+    sameInstitution === undefined &&
+    sameProgram === undefined &&
+    (existing === undefined || Boolean(target)) &&
     (!isProposal || message.title.trim() !== "") &&
     (!needsLicense || message.acceptLicense);
 
@@ -157,7 +176,7 @@ export default function PublishForm({
       onSubmit={(event) => {
         event.preventDefault();
         const request = toRequest();
-        if (request) submit(() => publishFromBuilder(request));
+        if (request) submit(request, publishFromBuilder);
       }}
     >
       <FieldGroup className="gap-4">
@@ -184,6 +203,12 @@ export default function PublishForm({
             onAcronymChange={setAcronym}
             onCountryChange={setCountry}
           />
+        )}
+        {sameInstitution && (
+          <FieldError>
+            «{sameInstitution.name}» ya está en el catálogo en ese país. Elígela
+            de la lista.
+          </FieldError>
         )}
         {institution !== null && (
           <CatalogCombobox
@@ -213,19 +238,28 @@ export default function PublishForm({
             />
           </Field>
         )}
+        {sameProgram && (
+          <FieldError>
+            «{sameProgram.name}» ya está en el catálogo
+            {sameProgram.department ? ` en ${sameProgram.department}` : ""}.
+            Elígelo de la lista o escribe otra facultad o departamento.
+          </FieldError>
+        )}
         <FieldDescription>
           Vigente desde {effectiveYear}. Si no es el año correcto, cámbialo en
           los detalles de la malla.
         </FieldDescription>
-        {isProposal && (
+        {chosenProgram && existing && (
           <>
-            <p className="bg-muted rounded-lg px-3 py-2.5 text-sm">
-              Ya hay una malla de {program.name} vigente desde {effectiveYear}.
-              Lo que envíes será una propuesta de cambios para quienes la
-              mantienen.
+            <p className="text-sm">
+              Ya hay una malla de {chosenProgram.name} vigente desde{" "}
+              {effectiveYear}.
             </p>
-            <ProposalFields message={message} onChange={setMessage} />
+            <ContributionReview draft={draft} target={target} />
           </>
+        )}
+        {isProposal && (
+          <ProposalFields message={message} onChange={setMessage} />
         )}
         {needsLicense && (
           <LicenseField message={message} onChange={setMessage} />
@@ -241,7 +275,9 @@ export default function PublishForm({
             ? "Enviando…"
             : isProposal
               ? "Enviar propuesta"
-              : "Publicar"}
+              : existing
+                ? "Publicar cambios"
+                : "Publicar"}
         </Button>
       </DialogFooter>
     </form>

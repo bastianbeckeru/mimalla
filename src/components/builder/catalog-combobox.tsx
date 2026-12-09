@@ -4,7 +4,7 @@ import { Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { findSuggestions, hasExactMatch } from "@/utils/catalog-search";
+import { findSuggestions } from "@/utils/catalog-search";
 
 const MAX_SUGGESTIONS = 6;
 
@@ -65,8 +65,7 @@ export default function CatalogCombobox<T extends Option>({
     0,
     MAX_SUGGESTIONS,
   );
-  const canCreate =
-    options !== null && query.trim() !== "" && !hasExactMatch(options, query);
+  const canCreate = options !== null && query.trim() !== "";
 
   return (
     <Field className="gap-2">
