@@ -4,7 +4,7 @@ status: accepted
 
 # Anyone creates the institutions and programs they publish for
 
-**Amends ADR 0005 and ADR 0006. Not implemented yet.**
+**Amends ADR 0005 and ADR 0006. Partly implemented (#59): users create institutions and programs when they publish. Admin corrections and merges are not implemented yet.**
 
 Mi Malla is not tied to one country's higher-education system. When a signed-in user publishes a curriculum for an institution or a program that is not in the catalog, they create it in the same step, and it is public at once with the curriculum. While they type, the existing institutions and programs are suggested, matched by name and acronym regardless of accents and case, so a new one is created only when none fits. An institution needs a name and a country, and its acronym is optional; a program needs a name, and its department is optional. Codes that a country's registry gives a program are optional metadata. We chose this over admin approval because, as with curriculums in ADR 0006, admins would limit how fast the catalog grows, and over importing a national registry because it ties the catalog to one country and fills it with thousands of programs that nobody has published a curriculum for (`.out-of-scope/national-registry-import.md`).
 
