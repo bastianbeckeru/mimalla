@@ -9,6 +9,7 @@ A map of what `ls` does not tell you: where each surface of the app lives and wh
 | Curriculum viewer | `/[institutionAcronym]/[programSlug]`, optionally followed by `/[effectiveYear]` | `components/curriculum/program-page.tsx` | `server/db/curriculums.ts`, `utils/curriculum.ts` |
 | Dashboard | `/dashboard` | `components/dashboard/client-side-dashboard.tsx`, which renders `components/trajectory/trajectory-board.tsx` | `stores/trajectory.ts`, `utils/trajectory/`, `utils/grades.ts`, `utils/grading-scheme.ts`, `hooks/use-history.ts` |
 | Builder | `/builder` | `components/builder/builder.tsx` | `stores/builder.ts`, `builder/apply.ts`, `builder/draft.ts`, `builder/actions/` |
+| Account | `/cuenta`, and the account menu in the navbar | `components/account/` | `server/auth.ts`, `server/db/queries/users.ts` |
 
 The dashboard spans two component folders: `components/dashboard/` is the shell (sidebar, settings, new trajectory flow) and `components/trajectory/` is the board (grid, enrollment cards, course panel, dialogs).
 
@@ -46,15 +47,16 @@ In `components/trajectory/`, `trajectory-board.tsx` owns the board's state and e
 - **Curriculums:** `.malla` files in `server/db/curriculums/<institution>/<program>_<effectiveYear>.malla`, read at build time by `server/db/curriculums.ts` and served to the browser by the route under `app/api/curriculums/`.
 - **Program data:** `server/db/programs.ts` holds what a curriculum file leaves out, such as the department and the SIES and DEMRE codes.
 - **File format:** `curriculum/schemas.ts`, `curriculum/import.ts` (with `curriculum/file-reading.ts` and `curriculum/file-ids.ts`) and `curriculum/export.ts`. `curriculum/ids.ts` makes the stable ids of courses, areas and tracks (ADR 0007). `public/builder/pdf-to-malla.md` is the guide for writing a file from a PDF.
-- **Database (in progress, #52):** Postgres on Neon through Drizzle. `server/db/schema/` holds the tables, `server/db/relations.ts` their relations and `server/db/client.ts` the connection; `server/db/seed.ts` loads institutions and programs, run by `scripts/seed.ts`. Database tests run on PGlite through `test/database.ts`, without Neon. The app does not read from the database yet. Rules in `docs/sql-conventions.md`.
+- **Database (in progress, #52):** Postgres on Neon through Drizzle. `server/db/schema/` holds the tables, `server/db/relations.ts` their relations and `server/db/client.ts` the connection; `server/db/seed.ts` loads institutions and programs, run by `scripts/seed.ts`. Database tests run on PGlite through `test/database.ts`, without Neon. Only accounts use the database so far; the catalog does not read from it yet. Rules in `docs/sql-conventions.md`.
 - **Trajectory file:** `utils/trajectory-file/`. `columns.ts` defines every sheet's columns once, for the README sheet and the import; `export.ts` builds the sheets, `import.ts` (with `sheets.ts` and `assessments.ts`) validates them and replays the enrollments through `utils/trajectory/edits.ts`, `summary.ts` describes what an import changes, and `workbook.ts` is the only file that touches SheetJS, loaded on demand. The UI is `components/dashboard/backup-settings.tsx` and `components/dashboard/import-trajectory-dialog.tsx`, also opened from the new trajectory flow.
+- **Accounts:** Better Auth with Google sign-in only (`server/auth.ts`, handled by `app/api/auth/[...all]/route.ts`), storing users and sessions in the `user`, `session`, `account` and `verification` tables (`server/db/schema/auth.ts`). The browser reads the session through `components/account/auth-client.ts`, so the pages that show the account menu stay static. A user is suggested a username from their Google name; their email is never shown. `scripts/grant-admin.ts` makes a user an admin.
 - **Student data:** browser local storage only. The keys are `curriculum-storage` (trajectories, despite its name), `builder-storage` and `preferences-storage`. `stores/legacy-curriculums.ts` and `stores/legacy-course-ids.json` exist only to migrate old trajectories.
 
 ## Other docs
 
 - `DESIGN.md`: the fonts and visual rules.
 - `GLOSSARY.md`: the domain vocabulary.
-- `docs/adr/`: decisions and why they were made. Check each one's status note: ADR 0001 is superseded, and ADRs 0005 to 0007 (the curriculum hub) are not implemented yet.
+- `docs/adr/`: decisions and why they were made. Check each one's status note: ADR 0001 is superseded, and the status note of ADRs 0005 to 0008 (the curriculum hub) says how much of each is implemented.
 - `docs/known-problems.md`: known errors in the curriculum files.
 - `docs/sql-conventions.md`: rules for the database of the curriculum hub.
 - `CONTRIBUTING.md`: commit format, pull request rules and how to add a curriculum.
