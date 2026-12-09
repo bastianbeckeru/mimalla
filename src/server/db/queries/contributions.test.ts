@@ -53,13 +53,18 @@ const renameCourse = (index: number, name: string, file = FILE) =>
     if (course) course.name = name;
   }, file);
 
-async function insertUser(db: Database, username: string, accepted = true) {
+async function insertUser(
+  db: Database,
+  username: string,
+  { accepted = true, isAdmin = false } = {},
+) {
   const [inserted] = await db
     .insert(user)
     .values({
       name: username,
       email: `${username}@example.com`,
       username,
+      isAdmin,
       contentLicenseAcceptedAt: accepted ? new Date() : null,
     })
     .returning({ id: user.id });
@@ -290,6 +295,84 @@ describe("publishCurriculum", () => {
     expect(await db.select().from(program)).toHaveLength(3);
   });
 
+  test("creates an institution that shares its name with one of another country", async () => {
+    const { db, ana } = await setUp();
+
+    const result = await publishCurriculum(db, {
+      authorId: ana,
+      acceptLicense: false,
+      institution: {
+        name: "Universidad de Chile",
+        acronym: "UCH",
+        country: "AR",
+      },
+      program: { name: "Derecho", department: "" },
+      file: FILE,
+      title: "",
+      description: "",
+    });
+
+    expect(result).toMatchObject({ ok: true, path: "uch-ar/derecho/2023" });
+  });
+
+  test("refuses a new institution whose acronym is taken in its country", async () => {
+    const { db, ana } = await setUp();
+
+    const result = await publishCurriculum(db, {
+      authorId: ana,
+      acceptLicense: false,
+      institution: { name: "Otra Universidad", acronym: "udp", country: "CL" },
+      program: { name: "Derecho", department: "" },
+      file: FILE,
+      title: "",
+      description: "",
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      reason:
+        "«Universidad Diego Portales» ya está en el catálogo. Elígela de la lista.",
+    });
+  });
+
+  test("creates a program that shares its name with one of another department", async () => {
+    const { db, ana, udpId } = await setUp();
+
+    const result = await publishCurriculum(db, {
+      authorId: ana,
+      acceptLicense: false,
+      institution: { id: udpId },
+      program: { name: "Psicología", department: "Sede Santiago Centro" },
+      file: FILE,
+      title: "",
+      description: "",
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      path: "udp/psicologia-2/2023",
+    });
+  });
+
+  test("gives English slugs to names without letters", async () => {
+    const { db, ana } = await setUp();
+
+    const result = await publishCurriculum(db, {
+      authorId: ana,
+      acceptLicense: false,
+      institution: { name: "東京大学", acronym: "", country: "JP" },
+      program: { name: "法学", department: "" },
+      file: FILE,
+      title: "",
+      description: "",
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      path: "institution/program/2023",
+    });
+  });
+
   test("refuses a program of another institution", async () => {
     const { db, ana, udpId, medicinaId } = await setUp();
 
@@ -349,6 +432,47 @@ describe("publishCurriculum", () => {
     expect(await setup.db.select().from(proposal)).toHaveLength(0);
   });
 
+  test("turns an admin's upload into a proposal", async () => {
+    const setup = await setUp();
+    await publishDerecho(setup, setup.ana);
+    const admin = await insertUser(setup.db, "admin", { isAdmin: true });
+
+    const result = await publishDerecho(
+      setup,
+      admin,
+      renameCourse(0, "Historia del Derecho"),
+    );
+
+    expect(result).toMatchObject({ ok: true, outcome: "proposed" });
+    expect(await setup.db.select().from(revision)).toHaveLength(1);
+  });
+
+  test("limits an admin's proposals too", async () => {
+    const setup = await setUp();
+    await publishDerecho(setup, setup.ana);
+    const admin = await insertUser(setup.db, "admin", { isAdmin: true });
+    for (let index = 0; index < 20; index++)
+      await publishDerecho(setup, admin, renameCourse(0, `Curso ${index}`));
+
+    expect(
+      await publishDerecho(setup, admin, renameCourse(0, "Curso 20")),
+    ).toMatchObject({ ok: false });
+  });
+
+  test("refuses a proposal identical to one the author has open", async () => {
+    const setup = await setUp();
+    await publishDerecho(setup, setup.ana);
+    const file = renameCourse(0, "Historia del Derecho");
+    await publishDerecho(setup, setup.bea, file);
+
+    expect(await publishDerecho(setup, setup.bea, file)).toEqual({
+      ok: false,
+      reason: "Ya enviaste una propuesta abierta con estos mismos cambios.",
+    });
+    await setup.db.update(proposal).set({ status: "closed" });
+    expect((await publishDerecho(setup, setup.bea, file)).ok).toBe(true);
+  });
+
   test("refuses an upload without changes", async () => {
     const setup = await setUp();
     await publishDerecho(setup, setup.ana);
@@ -390,6 +514,25 @@ describe("publishCurriculum", () => {
     expect((await publishYear(2023)).ok).toBe(true);
   });
 
+  test("keeps the daily limit when publications arrive at once", async () => {
+    const setup = await setUp();
+    const publishYear = (year: number) =>
+      publishDerecho(
+        setup,
+        setup.ana,
+        editFile((parsed) => {
+          parsed.effectiveYear = year;
+        }),
+      );
+
+    const results = await Promise.all(
+      [2020, 2021, 2022, 2023, 2024].map(publishYear),
+    );
+
+    expect(results.filter((result) => result.ok)).toHaveLength(3);
+    expect(await setup.db.select().from(curriculum)).toHaveLength(3);
+  });
+
   test("allows 20 proposals per user per day", async () => {
     const setup = await setUp();
     await publishDerecho(setup, setup.ana);
@@ -409,7 +552,7 @@ describe("publishCurriculum", () => {
 describe("content license", () => {
   test("is required before the first contribution", async () => {
     const setup = await setUp();
-    const carla = await insertUser(setup.db, "carla", false);
+    const carla = await insertUser(setup.db, "carla", { accepted: false });
 
     expect(await publishDerecho(setup, carla)).toEqual({
       ok: false,
@@ -421,7 +564,7 @@ describe("content license", () => {
 
   test("is stored when accepted with the first contribution", async () => {
     const setup = await setUp();
-    const carla = await insertUser(setup.db, "carla", false);
+    const carla = await insertUser(setup.db, "carla", { accepted: false });
 
     const result = await publishCurriculum(setup.db, {
       authorId: carla,
@@ -572,6 +715,29 @@ describe("proposeChanges", () => {
 
     expect(result.ok).toBe(false);
     expect(await setup.db.select().from(revision)).toHaveLength(2);
+  });
+
+  test("refuses a proposal from an older revision that equals the current one", async () => {
+    const setup = await setUp();
+    await publishDerecho(setup, setup.ana);
+    const first = await publishedCurriculum(setup.db);
+    const renamed = renameCourse(0, "Historia");
+    await publishDerecho(setup, setup.ana, renamed);
+
+    const result = await proposeChanges(setup.db, {
+      authorId: setup.bea,
+      acceptLicense: false,
+      curriculumId: first.id,
+      baseRevisionId: first.currentRevision.id,
+      file: renamed,
+      title: "Renombra el primer curso",
+      description: "",
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      reason: "Tu malla no tiene cambios respecto de la publicada.",
+    });
   });
 
   test("refuses a base revision of another curriculum", async () => {

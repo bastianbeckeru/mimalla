@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  findSameInstitution,
+  findSameProgram,
   findSuggestions,
-  hasExactMatch,
-  isSameName,
 } from "@/utils/catalog-search";
 
 const institutions = [
@@ -49,17 +49,77 @@ describe("findSuggestions", () => {
   });
 });
 
-describe("isSameName", () => {
-  test("compares names regardless of accents, case and spaces", () => {
-    expect(isSameName("Psicología ", "psicologia")).toBe(true);
-    expect(isSameName("Psicología", "Psicopedagogía")).toBe(false);
+describe("findSameInstitution", () => {
+  const catalog = [
+    { name: "Universidad Católica", acronym: "UC", country: "CL" },
+    { name: "Universidad de Chile", acronym: "UCH", country: "CL" },
+  ];
+
+  test("matches a name or an acronym in the same country, ignoring accents and case", () => {
+    expect(
+      findSameInstitution(catalog, {
+        name: "universidad catolica ",
+        acronym: "",
+        country: "CL",
+      }),
+    ).toBe(catalog[0]);
+    expect(
+      findSameInstitution(catalog, {
+        name: "Otra",
+        acronym: "uch",
+        country: "CL",
+      }),
+    ).toBe(catalog[1]);
+  });
+
+  test("ignores institutions of other countries", () => {
+    expect(
+      findSameInstitution(catalog, {
+        name: "Universidad Católica",
+        acronym: "UC",
+        country: "AR",
+      }),
+    ).toBeUndefined();
+  });
+
+  test("ignores an empty acronym", () => {
+    expect(
+      findSameInstitution([{ name: "A", acronym: "", country: "CL" }], {
+        name: "B",
+        acronym: "",
+        country: "CL",
+      }),
+    ).toBeUndefined();
   });
 });
 
-describe("hasExactMatch", () => {
-  test("is true only when a name or an acronym is the whole query", () => {
-    expect(hasExactMatch(institutions, "UNIVERSIDAD DE CHILE")).toBe(true);
-    expect(hasExactMatch(institutions, "udp")).toBe(true);
-    expect(hasExactMatch(institutions, "Universidad de Chil")).toBe(false);
+describe("findSameProgram", () => {
+  const programs = [
+    { name: "Psicología", department: null },
+    { name: "Derecho", department: "Facultad de Derecho" },
+  ];
+
+  test("matches the same name and department", () => {
+    expect(
+      findSameProgram(programs, { name: "psicologia", department: "" }),
+    ).toBe(programs[0]);
+    expect(
+      findSameProgram(programs, {
+        name: "Derecho",
+        department: "facultad de derecho",
+      }),
+    ).toBe(programs[1]);
+  });
+
+  test("allows the same name in another department", () => {
+    expect(
+      findSameProgram(programs, {
+        name: "Psicología",
+        department: "Sede Viña del Mar",
+      }),
+    ).toBeUndefined();
+    expect(
+      findSameProgram(programs, { name: "Derecho", department: "" }),
+    ).toBeUndefined();
   });
 });

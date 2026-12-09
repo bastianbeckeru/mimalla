@@ -1,14 +1,22 @@
 import { eq, like, or } from "drizzle-orm";
 import type { Database } from "@/server/db/database";
+import { refuse } from "@/server/db/refusal";
 import { institution, program } from "@/server/db/schema";
 import type {
+  InstitutionChoice,
   InstitutionOption,
   NewInstitution,
   NewProgram,
+  ProgramChoice,
   ProgramOption,
 } from "@/types/contributions";
-import { isSameName } from "@/utils/catalog-search";
+import { findSameInstitution, findSameProgram } from "@/utils/catalog-search";
 import { slugify } from "@/utils/strings";
+
+type ProgramTarget =
+  | { institutionId: string; programId: string }
+  | { institutionId: string; newProgram: NewProgram }
+  | { newInstitution: NewInstitution; newProgram: NewProgram };
 
 export async function listInstitutionOptions(
   db: Database,
@@ -27,7 +35,7 @@ export async function listProgramOptions(
     where: { institutionId },
     with: {
       curriculums: {
-        columns: { effectiveYear: true },
+        columns: { id: true, effectiveYear: true },
         orderBy: { effectiveYear: "desc" },
       },
     },
@@ -37,35 +45,61 @@ export async function listProgramOptions(
     id: found.id,
     name: found.name,
     department: found.metadata.department?.name ?? null,
-    effectiveYears: found.curriculums.map((c) => c.effectiveYear),
+    curriculums: found.curriculums,
   }));
 }
 
-export async function findInstitutionInCatalog(
+async function refuseInstitutionInCatalog(
   db: Database,
-  { name, acronym, country }: NewInstitution,
+  newInstitution: NewInstitution,
 ) {
   const sameCountry = await db.query.institution.findMany({
-    columns: { name: true, acronym: true },
-    where: { country },
+    columns: { name: true, acronym: true, country: true },
+    where: { country: newInstitution.country },
   });
-  return sameCountry.find(
-    (existing) =>
-      isSameName(existing.name, name) ||
-      (acronym !== "" && isSameName(existing.acronym, acronym)),
-  );
+  const existing = findSameInstitution(sameCountry, newInstitution);
+  if (existing)
+    refuse(`«${existing.name}» ya está en el catálogo. Elígela de la lista.`);
 }
 
-export async function findProgramInCatalog(
+async function refuseProgramInCatalog(
   db: Database,
   institutionId: string,
-  name: string,
+  newProgram: NewProgram,
 ) {
-  const programs = await db.query.program.findMany({
-    columns: { name: true },
-    where: { institutionId },
+  const programs = await listProgramOptions(db, institutionId);
+  const existing = findSameProgram(programs, newProgram);
+  if (existing)
+    refuse(`«${existing.name}» ya está en el catálogo. Elígelo de la lista.`);
+}
+
+export async function resolveProgramTarget(
+  db: Database,
+  chosenInstitution: InstitutionChoice,
+  chosenProgram: ProgramChoice,
+): Promise<ProgramTarget> {
+  if (!("id" in chosenInstitution)) {
+    await refuseInstitutionInCatalog(db, chosenInstitution);
+    if ("id" in chosenProgram)
+      refuse("Elige un programa de la institución que elegiste.");
+    return { newInstitution: chosenInstitution, newProgram: chosenProgram };
+  }
+  const institutionId = chosenInstitution.id;
+  if ("id" in chosenProgram) {
+    const found = await db.query.program.findFirst({
+      columns: { id: true },
+      where: { id: chosenProgram.id, institutionId },
+    });
+    if (!found) refuse("El programa no es de la institución que elegiste.");
+    return { institutionId, programId: found.id };
+  }
+  const found = await db.query.institution.findFirst({
+    columns: { id: true },
+    where: { id: institutionId },
   });
-  return programs.find((existing) => isSameName(existing.name, name));
+  if (!found) refuse("La institución no está en el catálogo.");
+  await refuseProgramInCatalog(db, institutionId, chosenProgram);
+  return { institutionId, newProgram: chosenProgram };
 }
 
 function pickSlug(candidates: string[], taken: Set<string>) {
@@ -77,11 +111,11 @@ function pickSlug(candidates: string[], taken: Set<string>) {
   return `${last}-${suffix}`;
 }
 
-export async function insertInstitution(
+async function insertInstitution(
   db: Database,
   { name, acronym, country }: NewInstitution,
 ) {
-  const base = slugify(acronym || name) || "institucion";
+  const base = slugify(acronym || name) || "institution";
   const taken = await db
     .select({ slug: institution.slug })
     .from(institution)
@@ -98,12 +132,12 @@ export async function insertInstitution(
   return inserted.id;
 }
 
-export async function insertProgram(
+async function insertProgram(
   db: Database,
   institutionId: string,
   { name, department }: NewProgram,
 ) {
-  const base = slugify(name) || "programa";
+  const base = slugify(name) || "program";
   const siblings = await db
     .select({ slug: program.slug })
     .from(program)
@@ -120,4 +154,13 @@ export async function insertProgram(
     .returning({ id: program.id });
   if (!inserted) throw new Error(`Program ${slug} was not saved`);
   return inserted.id;
+}
+
+export async function createProgramTarget(db: Database, target: ProgramTarget) {
+  if ("programId" in target) return target.programId;
+  const institutionId =
+    "institutionId" in target
+      ? target.institutionId
+      : await insertInstitution(db, target.newInstitution);
+  return insertProgram(db, institutionId, target.newProgram);
 }

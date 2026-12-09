@@ -2,73 +2,29 @@
 
 import { updateTag } from "next/cache";
 import { headers } from "next/headers";
-import { z } from "zod";
+import type { z } from "zod";
 import { auth } from "@/server/auth";
-import { CATALOG_TAG } from "@/server/catalog";
+import { CATALOG_TAG, getCurrentRevision } from "@/server/catalog";
 import { db } from "@/server/db/client";
 import {
   proposeChanges,
   publishCurriculum,
 } from "@/server/db/queries/contributions";
+import { isMaintainer } from "@/server/db/queries/submissions";
 import type {
   ContributionResult,
+  ContributionTarget,
   ProposalRequest,
   PublishRequest,
 } from "@/types/contributions";
-import { COUNTRY_CODES } from "@/utils/countries";
+import { proposalSchema, publishSchema } from "@/utils/contribution-requests";
 
-const MAX_FILE_LENGTH = 2_000_000;
-
-const contributionSchema = z.object({
-  acceptLicense: z.boolean(),
-  file: z.string().max(MAX_FILE_LENGTH, "El archivo es demasiado grande."),
-  title: z
-    .string()
-    .trim()
-    .max(120, "El título puede tener hasta 120 caracteres."),
-  description: z
-    .string()
-    .trim()
-    .max(5000, "La descripción puede tener hasta 5000 caracteres."),
-});
-
-const idSchema = z.strictObject({ id: z.string().min(1).max(64) });
-
-const publishSchema = contributionSchema.extend({
-  institution: z.union([
-    idSchema,
-    z.strictObject({
-      name: z
-        .string()
-        .trim()
-        .min(1, "Escribe el nombre de la institución.")
-        .max(200),
-      acronym: z.string().trim().max(30),
-      country: z.enum(COUNTRY_CODES, "Elige el país de la institución."),
-    }),
-  ]),
-  program: z.union([
-    idSchema,
-    z.strictObject({
-      name: z
-        .string()
-        .trim()
-        .min(1, "Escribe el nombre del programa.")
-        .max(200),
-      department: z.string().trim().max(200),
-    }),
-  ]),
-});
-
-const proposalSchema = contributionSchema.extend({
-  curriculumId: z.string().min(1).max(64),
-  baseRevisionId: z.string().min(1).max(64),
-  title: z
-    .string()
-    .trim()
-    .min(1, "Escribe un título para tu propuesta.")
-    .max(120, "El título puede tener hasta 120 caracteres."),
-});
+async function refreshSessionCookie(requestHeaders: Headers) {
+  await auth.api.getSession({
+    headers: requestHeaders,
+    query: { disableCookieCache: true },
+  });
+}
 
 async function contribute<T>(
   schema: z.ZodType<T>,
@@ -89,10 +45,7 @@ async function contribute<T>(
   const result = await save(session.user.id, parsed.data);
   if (result.ok && result.outcome !== "proposed") updateTag(CATALOG_TAG);
   if (result.ok && !session.user.contentLicenseAcceptedAt)
-    await auth.api.getSession({
-      headers: requestHeaders,
-      query: { disableCookieCache: true },
-    });
+    await refreshSessionCookie(requestHeaders);
   return result;
 }
 
@@ -106,4 +59,20 @@ export async function proposeFromBuilder(request: ProposalRequest) {
   return contribute(proposalSchema, request, (authorId, data) =>
     proposeChanges(db, { ...data, authorId }),
   );
+}
+
+export async function findContributionTarget(
+  curriculumId: string,
+): Promise<ContributionTarget | null> {
+  if (typeof curriculumId !== "string") return null;
+  const revision = await getCurrentRevision(curriculumId);
+  if (!revision) return null;
+  const session = await auth.api.getSession({ headers: await headers() });
+  return {
+    revisionId: revision.revisionId,
+    file: revision.file,
+    isMaintainer: session
+      ? await isMaintainer(db, { curriculumId, userId: session.user.id })
+      : false,
+  };
 }

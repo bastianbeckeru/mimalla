@@ -5,5 +5,7 @@ export async function GET(
   { params }: { params: Promise<{ institutionId: string }> },
 ) {
   const { institutionId } = await params;
-  return Response.json(await getProgramOptions(institutionId));
+  const options = await getProgramOptions(institutionId);
+  if (!options) return new Response(null, { status: 404 });
+  return Response.json(options);
 }

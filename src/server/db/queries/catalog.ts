@@ -34,6 +34,12 @@ const toProgramPath = (
   program: { slug: string },
 ) => `${institution.slug}/${program.slug}`;
 
+export const toCurriculumPath = (
+  institution: { slug: string },
+  program: { slug: string },
+  effectiveYear: number,
+) => `${toProgramPath(institution, program)}/${effectiveYear}`;
+
 async function findPublishedPrograms(db: Database) {
   const programs = await db.query.program.findMany({
     with: { institution: true, curriculums: PUBLISHED_YEARS },
@@ -149,7 +155,11 @@ export async function findCurrentRevision(db: Database, curriculumId: string) {
   return {
     curriculumId: found.id,
     revisionId: found.currentRevision.id,
-    path: `${found.program.institution.slug}/${found.program.slug}/${found.effectiveYear}`,
+    path: toCurriculumPath(
+      found.program.institution,
+      found.program,
+      found.effectiveYear,
+    ),
     file: JSON.stringify(found.currentRevision.content),
   };
 }

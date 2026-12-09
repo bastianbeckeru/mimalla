@@ -1,14 +1,25 @@
-export type NewInstitution = {
-  name: string;
-  acronym: string;
-  country: string;
-};
+import type { z } from "zod";
+import type { PROPOSAL_STATUSES } from "@/server/db/schema/collaboration";
+import type {
+  newInstitutionSchema,
+  newProgramSchema,
+  proposalSchema,
+  publishSchema,
+} from "@/utils/contribution-requests";
 
-export type InstitutionChoice = { id: string } | NewInstitution;
+export type NewInstitution = z.infer<typeof newInstitutionSchema>;
 
-export type NewProgram = { name: string; department: string };
+export type NewProgram = z.infer<typeof newProgramSchema>;
 
-export type ProgramChoice = { id: string } | NewProgram;
+export type PublishRequest = z.infer<typeof publishSchema>;
+
+export type ProposalRequest = z.infer<typeof proposalSchema>;
+
+export type InstitutionChoice = PublishRequest["institution"];
+
+export type ProgramChoice = PublishRequest["program"];
+
+export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 
 export type ContributionResult =
   | { ok: true; outcome: "published" | "revised"; path: string }
@@ -26,24 +37,11 @@ export type ProgramOption = {
   id: string;
   name: string;
   department: string | null;
-  effectiveYears: number[];
+  curriculums: { id: string; effectiveYear: number }[];
 };
 
-export type ProposalStatus = "open" | "merged" | "closed";
-
-type ContributionRequest = {
-  acceptLicense: boolean;
+export type ContributionTarget = {
+  revisionId: string;
   file: string;
-  title: string;
-  description: string;
-};
-
-export type PublishRequest = ContributionRequest & {
-  institution: InstitutionChoice;
-  program: ProgramChoice;
-};
-
-export type ProposalRequest = ContributionRequest & {
-  curriculumId: string;
-  baseRevisionId: string;
+  isMaintainer: boolean;
 };

@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { db } from "@/server/db/client";
+import { isEntityId } from "@/server/db/columns";
 import type {
   CurriculumParams,
   ProgramParams,
@@ -56,13 +57,13 @@ export const getInstitutionOptions = unstable_cache(
   options,
 );
 
-export const getProgramOptions = unstable_cache(
+const cachedProgramOptions = unstable_cache(
   (institutionId: string) => listProgramOptions(db, institutionId),
   ["program-options"],
   options,
 );
 
-export const getCurrentRevision = unstable_cache(
+const cachedCurrentRevision = unstable_cache(
   (curriculumId: string) => catalog.findCurrentRevision(db, curriculumId),
   ["current-revision"],
   options,
@@ -106,5 +107,17 @@ export async function getCurriculum(params: CurriculumParams) {
 export async function getCurriculumId(params: CurriculumParams) {
   return isListed(await getCurriculumParams(), params)
     ? cachedCurriculumId(params)
+    : null;
+}
+
+export async function getProgramOptions(institutionId: string) {
+  return isEntityId("institution", institutionId)
+    ? cachedProgramOptions(institutionId)
+    : null;
+}
+
+export async function getCurrentRevision(curriculumId: string) {
+  return isEntityId("curriculum", curriculumId)
+    ? cachedCurrentRevision(curriculumId)
     : null;
 }

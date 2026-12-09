@@ -9,7 +9,7 @@ function normalize(text: string) {
     .trim();
 }
 
-export function isSameName(a: string, b: string) {
+function isSameName(a: string, b: string) {
   return normalize(a) === normalize(b);
 }
 
@@ -44,7 +44,29 @@ export function findSuggestions<T extends Searchable>(
     );
 }
 
-export function hasExactMatch(options: Searchable[], query: string) {
-  const normalized = normalize(query);
-  return options.some((option) => isExactMatch(option, normalized));
+type CatalogInstitution = { name: string; acronym: string; country: string };
+
+type CatalogProgram = { name: string; department: string | null };
+
+export function findSameInstitution<T extends CatalogInstitution>(
+  institutions: T[],
+  { name, acronym, country }: CatalogInstitution,
+) {
+  return institutions.find(
+    (existing) =>
+      existing.country === country &&
+      (isSameName(existing.name, name) ||
+        (acronym.trim() !== "" && isSameName(existing.acronym, acronym))),
+  );
+}
+
+export function findSameProgram<T extends CatalogProgram>(
+  programs: T[],
+  { name, department }: CatalogProgram,
+) {
+  return programs.find(
+    (existing) =>
+      isSameName(existing.name, name) &&
+      isSameName(existing.department ?? "", department ?? ""),
+  );
 }

@@ -1,8 +1,8 @@
-import { importFile } from "@/curriculum/import";
+import { readRevisionContent } from "@/curriculum/import";
 import type { Database } from "@/server/db/database";
-import type { Curriculum } from "@/types/curriculum";
+import { toCurriculumPath } from "@/server/db/queries/catalog";
 
-const PLACE = {
+const CURRICULUM_IN_CATALOG = {
   columns: { effectiveYear: true },
   with: {
     program: {
@@ -12,7 +12,7 @@ const PLACE = {
   },
 } as const;
 
-type Place = {
+type CurriculumInCatalog = {
   effectiveYear: number;
   program: {
     slug: string;
@@ -21,30 +21,26 @@ type Place = {
   };
 };
 
-const toPlace = ({ effectiveYear, program }: Place) => ({
-  path: `${program.institution.slug}/${program.slug}/${effectiveYear}`,
+const describeCurriculum = ({
+  effectiveYear,
+  program,
+}: CurriculumInCatalog) => ({
+  path: toCurriculumPath(program.institution, program, effectiveYear),
   programName: program.name,
   institutionName: program.institution.name,
   effectiveYear,
 });
 
-function readCurriculum(content: unknown): Curriculum {
-  const imported = importFile(JSON.stringify(content));
-  if (!imported.ok)
-    throw new Error(`A stored curriculum is invalid: ${imported.reason}`);
-  return imported.draft.curriculum;
-}
-
 export async function listOwnProposals(db: Database, authorId: string) {
   const proposals = await db.query.proposal.findMany({
     columns: { id: true, title: true, status: true, createdAt: true },
     where: { authorId },
-    with: { curriculum: PLACE },
+    with: { curriculum: CURRICULUM_IN_CATALOG },
     orderBy: { createdAt: "desc" },
   });
   return proposals.map(({ curriculum, ...fields }) => ({
     ...fields,
-    ...toPlace(curriculum),
+    ...describeCurriculum(curriculum),
   }));
 }
 
@@ -63,7 +59,7 @@ export async function getOwnProposal(
     },
     where: { id: proposalId, authorId },
     with: {
-      curriculum: PLACE,
+      curriculum: CURRICULUM_IN_CATALOG,
       baseRevision: { columns: { content: true } },
     },
   });
@@ -71,8 +67,8 @@ export async function getOwnProposal(
   const { curriculum, baseRevision, content, ...fields } = found;
   return {
     ...fields,
-    ...toPlace(curriculum),
-    base: readCurriculum(baseRevision.content),
-    proposed: readCurriculum(content),
+    ...describeCurriculum(curriculum),
+    base: readRevisionContent(baseRevision.content),
+    proposed: readRevisionContent(content),
   };
 }

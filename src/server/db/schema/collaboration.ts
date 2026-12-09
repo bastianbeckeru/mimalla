@@ -12,7 +12,7 @@ import { pk } from "@/server/db/columns";
 import { user } from "@/server/db/schema/auth";
 import { curriculum, revision } from "@/server/db/schema/curriculums";
 
-const PROPOSAL_STATUSES = ["open", "merged", "closed"] as const;
+export const PROPOSAL_STATUSES = ["open", "merged", "closed"] as const;
 
 export const maintainer = snakeCase.table(
   "maintainer",

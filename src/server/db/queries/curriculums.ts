@@ -1,13 +1,9 @@
-import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { exportFile } from "@/curriculum/export";
 import { importFile } from "@/curriculum/import";
 import type { Database } from "@/server/db/database";
 import { curriculum, revision } from "@/server/db/schema";
-
-export function hashContent(content: string) {
-  return createHash("sha256").update(content).digest("hex");
-}
+import { hashContent } from "@/utils/content-hash";
 
 type ImportCurriculumInput = {
   programId: string;

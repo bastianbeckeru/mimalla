@@ -252,13 +252,15 @@ describe("catalog queries", () => {
 
   test("list the institutions and programs to publish for", async () => {
     const { db, authorId, programId } = await setUp();
-    await importCurriculum(db, {
+    const imported = await importCurriculum(db, {
       programId,
       file: readSample("udp/derecho_2023.malla"),
       authorId,
       message: "Importada",
       verified: true,
     });
+
+    if (!imported.ok) throw new Error("Import failed");
 
     const institutions = await listInstitutionOptions(db);
     expect(institutions).toEqual([
@@ -273,9 +275,9 @@ describe("catalog queries", () => {
         id: programId,
         name: "Derecho",
         department: "Facultad de Derecho",
-        effectiveYears: [2023],
+        curriculums: [{ id: imported.curriculumId, effectiveYear: 2023 }],
       },
-      expect.objectContaining({ name: "Psicología", effectiveYears: [] }),
+      expect.objectContaining({ name: "Psicología", curriculums: [] }),
     ]);
   });
 });
