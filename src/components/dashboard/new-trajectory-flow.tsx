@@ -33,8 +33,7 @@ import type {
 } from "@/types/curriculum";
 import { getProgramPath } from "@/utils/curriculum";
 import { ENTRY_TERMS } from "@/utils/period-key";
-
-export const PROGRAM_PARAM = "program";
+import { PROGRAM_PARAM } from "@/utils/routes";
 
 const STEPS = [1, 2];
 const FIRST_ENTRY_YEAR = 2020;
