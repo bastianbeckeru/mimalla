@@ -31,7 +31,7 @@ export default function ImportCurriculumButton({
   return (
     <Button
       nativeButton={false}
-      render={<Link href={`/dashboard?programa=${program.path}`} />}
+      render={<Link href={`/dashboard?program=${program.path}`} />}
     >
       <Import data-icon="inline-start" />
       Importar malla
