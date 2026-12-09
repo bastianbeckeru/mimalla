@@ -9,9 +9,17 @@ const nanoid = customAlphabet(
 const ENTITY_PREFIXES = {
   institution: "ins",
   program: "prg",
+  user: "usr",
+  session: "ses",
+  account: "acc",
+  verification: "ver",
 } as const;
 
 type Entity = keyof typeof ENTITY_PREFIXES;
+
+export function isEntity(name: string): name is Entity {
+  return Object.hasOwn(ENTITY_PREFIXES, name);
+}
 
 export function generateId(entity: Entity) {
   return `${ENTITY_PREFIXES[entity]}_${nanoid()}`;

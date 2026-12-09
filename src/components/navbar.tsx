@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import AccountMenu from "@/components/account/account-menu";
 import Logo from "@/components/logo";
 import { Searchbar } from "@/components/search-bar";
 import { getCatalog } from "@/server/db/curriculums";
@@ -16,6 +17,7 @@ export default function Navbar({ className, children }: NavbarProps) {
         <div className="flex items-center gap-2 sm:gap-2.5">
           <Searchbar catalog={getCatalog()} />
           {children}
+          <AccountMenu />
         </div>
       </nav>
     </header>

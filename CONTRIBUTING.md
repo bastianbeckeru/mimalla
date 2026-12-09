@@ -30,7 +30,9 @@ Opening a pull request does not oblige the maintainers to review or merge it. We
    bun run dev
    ```
 
-No environment variables are needed to run the app. The `db:*` scripts need `DATABASE_URL` (see `.env.example`), a Neon connection string; database tests run without it.
+No environment variables are needed to run the app: the catalog, the builder and trajectories work without them, and only signing in fails. The `db:*` and `auth:*` scripts need `DATABASE_URL`, a Neon connection string, and signing in also needs the Better Auth and Google variables (see `.env.example`). Database tests run without any of them.
+
+Admins are named only by a script run against the production database: `bun run auth:grant-admin <email>`, for a user who has already signed in once.
 
 ## Pull requests
 

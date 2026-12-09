@@ -20,15 +20,18 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "db:seed": "bun scripts/seed.ts"
+    "db:seed": "bun scripts/seed.ts",
+    "auth:grant-admin": "bun scripts/grant-admin.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@better-auth/drizzle-adapter": "1.7.30",
     "@dnd-kit/dom": "^0.5.3",
     "@dnd-kit/react": "^0.5.3",
     "@neondatabase/serverless": "^1.2.1",
     "@tanstack/react-hotkeys": "^0.27.2",
     "@vercel/analytics": "^2.0.1",
+    "better-auth": "1.7.30",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
