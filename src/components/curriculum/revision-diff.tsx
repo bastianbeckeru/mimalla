@@ -4,9 +4,7 @@ import { cn } from "cn";
 import { Minus, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import CourseCard from "@/components/curriculum/course-card";
-import RevisionChanges, {
-  type ChangeKind,
-} from "@/components/curriculum/revision-changes";
+import RevisionChanges from "@/components/curriculum/revision-changes";
 import { getCourseColor } from "@/curriculum/colors";
 import {
   getCourseCards,
@@ -22,6 +20,7 @@ import {
 import { findPeriodIndex, getPeriodLabel } from "@/curriculum/periods";
 import { diffCurriculums } from "@/curriculum/revisions";
 import type { Course, CourseId, Curriculum } from "@/types/curriculum";
+import type { ChangeKind } from "@/types/revision";
 
 const KIND_MARKS: Record<
   ChangeKind,

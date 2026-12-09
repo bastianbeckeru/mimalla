@@ -1,31 +1,33 @@
-import type { Area, Course, Curriculum, Track } from "@/types/curriculum";
+import { DEFAULT_BASE_COLOR } from "@/curriculum/colors";
+import { exportFile } from "@/curriculum/export";
+import { importFile } from "@/curriculum/import";
+import type { Curriculum } from "@/types/curriculum";
+import type {
+  CurriculumDiff,
+  FieldOf,
+  Item,
+  ItemChange,
+  ItemDiff,
+  ItemKind,
+  ItemTypes,
+} from "@/types/revision";
 
-type ItemTypes = { course: Course; area: Area; track: Track };
-type ItemKind = keyof ItemTypes;
-type Item = ItemTypes[ItemKind];
-type FieldOf<T> = Exclude<keyof T, "id">;
-
-type ItemChange<T extends Item> = {
-  before: T;
-  after: T;
-  fields: FieldOf<T>[];
-};
-
-export type ItemDiff<T extends Item> = {
-  added: T[];
-  removed: T[];
-  changed: ItemChange<T>[];
-};
-
-export type CurriculumDiff = {
-  courses: ItemDiff<Course>;
-  areas: ItemDiff<Area>;
-  tracks: ItemDiff<Track>;
-};
+function toCanonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(toCanonicalJson).join(",")}]`;
+  if (value !== null && typeof value === "object")
+    return `{${Object.keys(value)
+      .sort()
+      .map(
+        (key) =>
+          `${JSON.stringify(key)}:${toCanonicalJson((value as Record<string, unknown>)[key])}`,
+      )
+      .join(",")}}`;
+  return JSON.stringify(value);
+}
 
 function toOrderInsensitiveKey(value: unknown) {
-  if (!Array.isArray(value)) return JSON.stringify(value);
-  return JSON.stringify(value.map((element) => JSON.stringify(element)).sort());
+  if (!Array.isArray(value)) return toCanonicalJson(value);
+  return JSON.stringify(value.map(toCanonicalJson).sort());
 }
 
 function isSameValue(a: unknown, b: unknown) {
@@ -70,7 +72,7 @@ export function diffCurriculums(
 
 type DetailField = Exclude<keyof Curriculum, "areas" | "tracks" | "courses">;
 
-export type Conflict =
+type Conflict =
   | { kind: "curriculum"; field: DetailField }
   | {
       [K in ItemKind]: {
@@ -82,7 +84,19 @@ export type Conflict =
 
 type MergeResult =
   | { ok: true; curriculum: Curriculum }
-  | { ok: false; conflicts: Conflict[] };
+  | { ok: false; reason: "conflicts"; conflicts: Conflict[] }
+  | { ok: false; reason: "invalid"; message: string };
+
+function findInvalidity(curriculum: Curriculum) {
+  const result = importFile(
+    exportFile({
+      curriculum,
+      baseColor: DEFAULT_BASE_COLOR,
+      handColoredAreaIds: [],
+    }),
+  );
+  return result.ok ? null : result.reason;
+}
 
 type Sides<T> = { base: T; ours: T; theirs: T };
 
@@ -157,7 +171,9 @@ export function mergeCurriculums(sides: Sides<Curriculum>): MergeResult {
     tracks: mergeItems("track", pick("tracks"), conflicts),
     courses: mergeItems("course", pick("courses"), conflicts),
   };
-  return conflicts.length > 0
-    ? { ok: false, conflicts }
-    : { ok: true, curriculum };
+  if (conflicts.length > 0)
+    return { ok: false, reason: "conflicts", conflicts };
+  const invalidity = findInvalidity(curriculum);
+  if (invalidity) return { ok: false, reason: "invalid", message: invalidity };
+  return { ok: true, curriculum };
 }

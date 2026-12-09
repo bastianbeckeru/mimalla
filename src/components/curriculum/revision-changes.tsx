@@ -3,9 +3,11 @@
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
-import { CREDENTIAL_LABELS } from "@/curriculum/credentials";
+import {
+  CREDENTIAL_LABELS,
+  NO_CREDENTIAL_LABEL,
+} from "@/curriculum/credentials";
 import { compareSlots, getPeriodTitle } from "@/curriculum/periods";
-import type { CurriculumDiff, ItemDiff } from "@/curriculum/revisions";
 import type {
   Area,
   Course,
@@ -13,8 +15,12 @@ import type {
   Curriculum,
   Track,
 } from "@/types/curriculum";
-
-export type ChangeKind = "added" | "removed" | "changed";
+import type {
+  ChangeKind,
+  CurriculumDiff,
+  FieldOf,
+  ItemDiff,
+} from "@/types/revision";
 
 const KIND_LABELS: Record<ChangeKind, string> = {
   added: "Nuevo",
@@ -28,7 +34,7 @@ const KIND_BADGE_CLASSES: Record<ChangeKind, string> = {
   changed: "bg-warning/15 text-warning",
 };
 
-const COURSE_FIELD_LABELS: Record<Exclude<keyof Course, "id">, string> = {
+const COURSE_FIELD_LABELS: Record<FieldOf<Course>, string> = {
   name: "Nombre",
   code: "Código",
   credits: "Créditos",
@@ -41,12 +47,12 @@ const COURSE_FIELD_LABELS: Record<Exclude<keyof Course, "id">, string> = {
   slots: "Ubicación",
 };
 
-const AREA_FIELD_LABELS: Record<Exclude<keyof Area, "id">, string> = {
+const AREA_FIELD_LABELS: Record<FieldOf<Area>, string> = {
   name: "Nombre",
   color: "Color",
 };
 
-const TRACK_FIELD_LABELS: Record<Exclude<keyof Track, "id">, string> = {
+const TRACK_FIELD_LABELS: Record<FieldOf<Track>, string> = {
   name: "Nombre",
   credentialType: "Credencial",
 };
@@ -64,7 +70,7 @@ function listNames(ids: string[], curriculum: Curriculum) {
 }
 
 function formatCourseField(
-  field: Exclude<keyof Course, "id">,
+  field: FieldOf<Course>,
   course: Course,
   curriculum: Curriculum,
 ) {
@@ -96,10 +102,10 @@ function formatCourseField(
   }
 }
 
-function formatTrackField(field: Exclude<keyof Track, "id">, track: Track) {
+function formatTrackField(field: FieldOf<Track>, track: Track) {
   if (field === "name") return track.name;
   return track.credentialType === null
-    ? "Sin credencial"
+    ? NO_CREDENTIAL_LABEL
     : CREDENTIAL_LABELS[track.credentialType];
 }
 
@@ -112,25 +118,23 @@ type Entry = {
   fields: FieldChange[];
 };
 
-type Field<T> = Exclude<keyof T, "id">;
-
 type Sides = { before: Curriculum; after: Curriculum };
 
 function getEntries<T extends Course | Area | Track>(
   { added, removed, changed }: ItemDiff<T>,
-  labels: Record<Field<T>, string>,
-  format: (field: Field<T>, item: T, curriculum: Curriculum) => string,
+  labels: Record<FieldOf<T>, string>,
+  format: (field: FieldOf<T>, item: T, curriculum: Curriculum) => string,
   sides: Sides,
 ): Entry[] {
-  const unchanged = (kind: ChangeKind) => (item: T) => ({
+  const asWhole = (kind: ChangeKind) => (item: T) => ({
     id: item.id,
     name: item.name,
     kind,
     fields: [],
   });
   return [
-    ...added.map(unchanged("added")),
-    ...removed.map(unchanged("removed")),
+    ...added.map(asWhole("added")),
+    ...removed.map(asWhole("removed")),
     ...changed.map(({ before, after, fields }) => ({
       id: after.id,
       name: after.name,
@@ -235,7 +239,7 @@ export default function RevisionChanges({
   if (courses.length + areas.length + tracks.length === 0)
     return (
       <p className="text-muted-foreground text-sm">
-        No hay cambios entre estas versiones.
+        No hay cambios entre estas revisiones.
       </p>
     );
 

@@ -128,6 +128,15 @@ describe("diffCurriculums", () => {
   });
 });
 
+function freeSlot(curriculum: Curriculum, programYear: number, term: number) {
+  const positions = curriculum.courses.flatMap((course) =>
+    course.slots
+      .filter((slot) => slot.programYear === programYear && slot.term === term)
+      .map((slot) => slot.position),
+  );
+  return { programYear, term, position: Math.max(0, ...positions) + 1 };
+}
+
 function editCourse(
   curriculum: Curriculum,
   index: number,
@@ -147,17 +156,16 @@ describe("mergeCurriculums", () => {
     const ours = editCourse(base, 0, (course) => {
       course.code = "CIT1000";
     });
+    const movedTo = freeSlot(base, 1, 1);
     const theirs = editCourse(base, 1, (course) => {
-      course.slots = [{ programYear: 6, term: 1, position: 1 }];
+      course.slots = [movedTo];
     });
 
     const result = mergeCurriculums({ base, ours, theirs });
 
-    if (!result.ok) throw new Error("The merge has conflicts");
+    if (!result.ok) throw new Error(JSON.stringify(result));
     expect(nth(result.curriculum.courses, 0).code).toBe("CIT1000");
-    expect(nth(result.curriculum.courses, 1).slots).toEqual([
-      { programYear: 6, term: 1, position: 1 },
-    ]);
+    expect(nth(result.curriculum.courses, 1).slots).toEqual([movedTo]);
     expect(
       diffCurriculums(base, result.curriculum).courses.changed,
     ).toHaveLength(2);
@@ -173,7 +181,7 @@ describe("mergeCurriculums", () => {
 
     const result = mergeCurriculums({ base, ours, theirs });
 
-    if (!result.ok) throw new Error("The merge has conflicts");
+    if (!result.ok) throw new Error(JSON.stringify(result));
     expect(nth(result.curriculum.courses, 0)).toEqual({
       ...nth(base.courses, 0),
       name: "Cálculo I",
@@ -192,6 +200,7 @@ describe("mergeCurriculums", () => {
 
     expect(mergeCurriculums({ base, ours, theirs })).toEqual({
       ok: false,
+      reason: "conflicts",
       conflicts: [
         { kind: "course", id: nth(base.courses, 0).id, field: "name" },
       ],
@@ -209,15 +218,30 @@ describe("mergeCurriculums", () => {
       theirs: editCourse(base, 0, rename),
     });
 
-    if (!result.ok) throw new Error("The merge has conflicts");
+    if (!result.ok) throw new Error(JSON.stringify(result));
     expect(nth(result.curriculum.courses, 0).name).toBe("Cálculo I");
   });
 
   test("keeps what each side adds", () => {
     const ours = structuredClone(base);
     const theirs = structuredClone(base);
-    const ourCourse = { ...nth(base.courses, 0), id: crs(1), name: "Taller" };
-    const theirCourse = { ...nth(base.courses, 0), id: crs(2), name: "Tesis" };
+    const newYear = Math.max(...base.periods.map((p) => p.programYear)) + 1;
+    const ourCourse = {
+      ...nth(base.courses, 0),
+      id: crs(1),
+      name: "Taller",
+      code: "TAL1",
+      prerequisiteIds: [],
+      slots: [freeSlot(base, 1, 1)],
+    };
+    const theirCourse = {
+      ...nth(base.courses, 0),
+      id: crs(2),
+      name: "Tesis",
+      code: "TES1",
+      prerequisiteIds: [],
+      slots: [{ programYear: newYear, term: 1, position: 1 }],
+    };
     const theirArea = {
       id: are(1),
       name: "Electivos",
@@ -226,11 +250,11 @@ describe("mergeCurriculums", () => {
     ours.courses.push(ourCourse);
     theirs.courses.push(theirCourse);
     theirs.areas.push(theirArea);
-    theirs.periods.push({ programYear: 6, term: 1 });
+    theirs.periods.push({ programYear: newYear, term: 1 });
 
     const result = mergeCurriculums({ base, ours, theirs });
 
-    if (!result.ok) throw new Error("The merge has conflicts");
+    if (!result.ok) throw new Error(JSON.stringify(result));
     const diff = diffCurriculums(base, result.curriculum);
     expect(diff.courses.added).toEqual([ourCourse, theirCourse]);
     expect(diff.areas.added).toEqual([theirArea]);
@@ -246,7 +270,7 @@ describe("mergeCurriculums", () => {
 
     const result = mergeCurriculums({ base, ours, theirs });
 
-    if (!result.ok) throw new Error("The merge has conflicts");
+    if (!result.ok) throw new Error(JSON.stringify(result));
     expect(diffCurriculums(base, result.curriculum).courses.removed).toEqual([
       nth(base.courses, 2),
     ]);
@@ -261,6 +285,7 @@ describe("mergeCurriculums", () => {
 
     expect(mergeCurriculums({ base, ours, theirs })).toEqual({
       ok: false,
+      reason: "conflicts",
       conflicts: [
         { kind: "course", id: nth(base.courses, 0).id, field: "credits" },
       ],
@@ -273,7 +298,38 @@ describe("mergeCurriculums", () => {
 
     expect(mergeCurriculums({ base, ours, theirs })).toEqual({
       ok: false,
+      reason: "conflicts",
       conflicts: [{ kind: "curriculum", field: "versionName" }],
     });
+  });
+  test("rejects a merge whose result is not a valid curriculum", () => {
+    const removed = nth(base.courses, 0);
+    const ours = structuredClone(base);
+    ours.courses = ours.courses.filter((course) => course.id !== removed.id);
+    const theirs = editCourse(base, 1, (course) => {
+      course.prerequisiteIds = [...course.prerequisiteIds, removed.id];
+    });
+
+    const result = mergeCurriculums({ base, ours, theirs });
+
+    expect(result.ok).toBe(false);
+    if (result.ok || result.reason !== "invalid")
+      throw new Error("The merge should be invalid");
+    expect(result.message.length).toBeGreaterThan(0);
+  });
+});
+
+describe("diffCurriculums key order", () => {
+  test("ignores the order of the keys of a slot", () => {
+    const curriculum = loadCatalogCurriculum("udp/derecho_2023.malla");
+    const reordered = editCourse(curriculum, 0, (course) => {
+      course.slots = course.slots.map(({ programYear, term, position }) => ({
+        position,
+        term,
+        programYear,
+      }));
+    });
+
+    expect(diffCurriculums(curriculum, reordered).courses.changed).toEqual([]);
   });
 });

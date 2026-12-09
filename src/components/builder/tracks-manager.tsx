@@ -15,13 +15,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CREDENTIAL_LABELS } from "@/curriculum/credentials";
+import {
+  CREDENTIAL_LABELS,
+  NO_CREDENTIAL_LABEL,
+} from "@/curriculum/credentials";
 import { createTrackId } from "@/curriculum/ids";
 import type { Action, Draft } from "@/types/builder";
 import type { CredentialType, TrackId } from "@/types/curriculum";
 
 const NEW_TRACK_NAME = "Nuevo plan";
-const NO_CREDENTIAL_LABEL = "Sin credencial";
 
 const CREDENTIAL_ITEMS = [
   { value: null, label: NO_CREDENTIAL_LABEL },

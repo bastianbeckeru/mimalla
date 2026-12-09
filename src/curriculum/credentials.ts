@@ -7,3 +7,5 @@ export const CREDENTIAL_LABELS: Record<CredentialType, string> = {
   certificate: "Certificado",
   mention: "Mención",
 };
+
+export const NO_CREDENTIAL_LABEL = "Sin credencial";
