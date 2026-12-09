@@ -9,7 +9,7 @@ A map of what `ls` does not tell you: where each surface of the app lives and wh
 | Curriculum viewer | `/[institutionAcronym]/[programSlug]`, optionally followed by `/[effectiveYear]` | `components/curriculum/program-page.tsx` | `server/db/curriculums.ts`, `utils/curriculum.ts` |
 | Dashboard | `/dashboard` | `components/dashboard/client-side-dashboard.tsx`, which renders `components/trajectory/trajectory-board.tsx` | `stores/trajectory.ts`, `utils/trajectory/`, `utils/grades.ts`, `utils/grading-scheme.ts`, `hooks/use-history.ts` |
 | Builder | `/builder` | `components/builder/builder.tsx` | `stores/builder.ts`, `builder/apply.ts`, `builder/draft.ts`, `builder/actions/` |
-| Account | `/cuenta`, and the account menu in the navbar | `components/account/` | `server/auth.ts`, `server/db/queries/users.ts` |
+| Account | `/account`, and the account menu in the navbar | `components/account/` | `server/auth.ts`, `server/db/queries/users.ts` |
 
 The dashboard spans two component folders: `components/dashboard/` is the shell (sidebar, settings, new trajectory flow) and `components/trajectory/` is the board (grid, enrollment cards, course panel, dialogs).
 

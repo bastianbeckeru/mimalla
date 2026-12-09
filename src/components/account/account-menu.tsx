@@ -51,7 +51,7 @@ export default function AccountMenu() {
           <DropdownMenuLabel className="truncate">
             @{username}
           </DropdownMenuLabel>
-          <DropdownMenuItem render={<Link href="/cuenta" />}>
+          <DropdownMenuItem render={<Link href="/account" />}>
             <UserRound />
             Mi cuenta
           </DropdownMenuItem>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { updateUsername } from "@/app/(account)/cuenta/actions";
+import { updateUsername } from "@/app/(account)/account/actions";
 import { Button } from "@/components/ui/button";
 import {
   Field,
