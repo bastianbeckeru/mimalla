@@ -13,6 +13,7 @@ export const auth = betterAuth({
       clientId: process.env.GOOGLE_CLIENT_ID as string,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
       prompt: "select_account",
+      overrideUserInfoOnSignIn: true,
     },
   },
   user: {
@@ -45,7 +46,6 @@ export const auth = betterAuth({
       },
     },
   },
+  disabledPaths: ["/update-user"],
   plugins: [nextCookies()],
 });
-
-export type Session = typeof auth.$Infer.Session;

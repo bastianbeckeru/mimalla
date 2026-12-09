@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { updateUsername } from "@/app/(account)/account/actions";
+import { changeOwnUsername } from "@/app/(marketing)/account/actions";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -12,7 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 
 export default function UsernameForm({ username }: { username: string }) {
-  const [result, formAction, pending] = useActionState(updateUsername, null);
+  const [result, formAction, pending] = useActionState(changeOwnUsername, null);
 
   return (
     <form action={formAction} className="flex flex-col gap-3">

@@ -15,7 +15,7 @@ const ENTITY_PREFIXES = {
   verification: "ver",
 } as const;
 
-export type Entity = keyof typeof ENTITY_PREFIXES;
+type Entity = keyof typeof ENTITY_PREFIXES;
 
 export function isEntity(name: string): name is Entity {
   return Object.hasOwn(ENTITY_PREFIXES, name);

@@ -32,7 +32,6 @@ function toUsernameBase(name: string) {
   return base.length >= 3 ? base : FALLBACK_USERNAME;
 }
 
-/** The name as a username, with a number added when someone already has it. */
 export async function findAvailableUsername(db: Database, name: string) {
   const base = toUsernameBase(name);
   const taken = await db

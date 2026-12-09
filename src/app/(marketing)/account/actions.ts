@@ -8,7 +8,7 @@ import {
   changeUsername,
 } from "@/server/db/queries/users";
 
-export async function updateUsername(
+export async function changeOwnUsername(
   _previous: ChangeUsernameResult | null,
   formData: FormData,
 ): Promise<ChangeUsernameResult> {
