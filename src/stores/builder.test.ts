@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createDraft } from "@/builder/draft";
-import { migrateToStableIds } from "@/stores/builder";
+import { migrateToStableIds, useBuilderStore } from "@/stores/builder";
 
 type SavedDraft = Parameters<typeof migrateToStableIds>[0];
 
@@ -81,5 +81,26 @@ describe("migrateToStableIds", () => {
       "#4f46e5",
       "#ff8800",
     ]);
+  });
+});
+
+describe("open", () => {
+  test("opens a revision of the catalog once and keeps where it came from", () => {
+    const source = {
+      curriculumId: "cur_1",
+      revisionId: "rev_1",
+      path: "udp/derecho/2023",
+    };
+    const { open, add } = useBuilderStore.getState();
+
+    open(source, createDraft("semester"));
+    add(createDraft("annual"));
+    open(source, createDraft("semester"));
+
+    const { curricula, activeId } = useBuilderStore.getState();
+    expect(curricula.filter((saved) => saved.source)).toEqual([
+      expect.objectContaining({ id: activeId, source }),
+    ]);
+    expect(curricula).toHaveLength(2);
   });
 });

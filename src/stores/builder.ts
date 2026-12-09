@@ -5,7 +5,7 @@ import { persist } from "zustand/middleware";
 import { apply } from "@/builder/apply";
 import { createDraft } from "@/builder/draft";
 import { createAreaId, createCourseId, createTrackId } from "@/curriculum/ids";
-import type { Action, Draft } from "@/types/builder";
+import type { Action, CurriculumSource, Draft } from "@/types/builder";
 import type {
   Area,
   Course,
@@ -20,6 +20,7 @@ import { createHistory, historyReducer } from "@/utils/history";
 export type SavedCurriculum = {
   id: string;
   draft: Draft;
+  source?: CurriculumSource;
 };
 
 type BuilderState = {
@@ -33,6 +34,7 @@ type BuilderActions = {
   dispatch: (action: Action, options?: { group?: string }) => void;
   create: (termSystem: TermSystem, details: CurriculumDetails) => void;
   add: (draft: Draft) => void;
+  open: (source: CurriculumSource, draft: Draft) => void;
   select: (id: string) => void;
   duplicate: (id: string) => void;
   remove: (id: string) => void;
@@ -132,7 +134,7 @@ export function migrateToStableIds(draft: NumberedDraft): Draft {
 
 export const useBuilderStore = create<BuilderState & BuilderActions>()(
   persist(
-    (set) => {
+    (set, get) => {
       const update = (
         toHistoryAction: (present: Draft) => HistoryAction<Draft>,
       ) =>
@@ -153,9 +155,9 @@ export const useBuilderStore = create<BuilderState & BuilderActions>()(
           };
         });
 
-      const add = (draft: Draft) =>
+      const add = (draft: Draft, source?: CurriculumSource) =>
         set((state) => {
-          const curriculum = { id: nanoid(), draft };
+          const curriculum = { id: nanoid(), draft, ...(source && { source }) };
           return activate([curriculum, ...state.curricula], curriculum.id);
         });
 
@@ -175,7 +177,14 @@ export const useBuilderStore = create<BuilderState & BuilderActions>()(
               details,
             }),
           ),
-        add,
+        add: (draft) => add(draft),
+        open: (source, draft) => {
+          const opened = get().curricula.find(
+            (saved) => saved.source?.revisionId === source.revisionId,
+          );
+          if (opened) set(activate(get().curricula, opened.id));
+          else add(draft, source);
+        },
         select: (id) =>
           set((state) =>
             id === state.activeId ? state : activate(state.curricula, id),

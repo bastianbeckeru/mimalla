@@ -4,6 +4,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { Loader2, Monitor, Redo2, Undo2 } from "lucide-react";
 import { type CSSProperties, useEffect, useState } from "react";
 import AreasBar from "@/components/builder/areas-bar";
+import ContributeButton from "@/components/builder/contribute-button";
 import CoursePanel from "@/components/builder/course-panel";
 import CurriculaSidebar from "@/components/builder/curricula-sidebar";
 import CurriculumGrid from "@/components/builder/curriculum-grid";
@@ -11,6 +12,7 @@ import CurriculumStart from "@/components/builder/curriculum-start";
 import DetailsForm from "@/components/builder/details-form";
 import DownloadButton from "@/components/builder/download-button";
 import PrerequisitesField from "@/components/builder/prerequisites-field";
+import { useOpenRevision } from "@/components/builder/use-open-revision";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -22,10 +24,14 @@ import {
 import { findCourse } from "@/curriculum/courses";
 import { getMaxDuration } from "@/curriculum/grid";
 import { useBuilderHasHydrated, useBuilderStore } from "@/stores/builder";
-import type { Draft } from "@/types/builder";
+import type { CatalogRevision, Draft } from "@/types/builder";
 import type { CourseId } from "@/types/curriculum";
 
-export default function Builder() {
+export default function Builder({
+  revision,
+}: {
+  revision?: CatalogRevision | null;
+}) {
   return (
     <div className="h-dvh w-dvw overflow-hidden">
       <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center md:hidden">
@@ -39,7 +45,7 @@ export default function Builder() {
         className="hidden h-full min-h-0 md:flex"
         style={{ "--sidebar-width": "16.5rem" } as CSSProperties}
       >
-        <BuilderWorkspace />
+        <BuilderWorkspace revision={revision} />
       </SidebarProvider>
     </div>
   );
@@ -56,7 +62,11 @@ function SidebarOpener() {
   );
 }
 
-function BuilderWorkspace() {
+function BuilderWorkspace({
+  revision,
+}: {
+  revision: CatalogRevision | null | undefined;
+}) {
   const hasHydrated = useBuilderHasHydrated();
   const curricula = useBuilderStore((state) => state.curricula);
   const activeId = useBuilderStore((state) => state.activeId);
@@ -109,11 +119,18 @@ function BuilderWorkspace() {
     setSelectedCourseId(null);
   }
 
+  useOpenRevision(revision, hasHydrated, () => {
+    setIsCreating(false);
+    setSelectedCourseId(null);
+  });
+
   function loadDraft(loadedDraft: Draft) {
     openCurriculum(() => add(loadedDraft));
   }
 
   if (!hasHydrated) return <Loader2 className="m-auto size-8 animate-spin" />;
+
+  const activeCurriculum = curricula.find((saved) => saved.id === activeId);
 
   const selectedCourse =
     selectedCourseId === null || isStarting
@@ -185,6 +202,9 @@ function BuilderWorkspace() {
                   orientation="vertical"
                   className="mx-2 h-5 self-center!"
                 />
+                {activeCurriculum && (
+                  <ContributeButton saved={activeCurriculum} />
+                )}
                 <DownloadButton draft={draft} />
               </div>
             </>
