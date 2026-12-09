@@ -4,7 +4,7 @@ status: accepted
 
 # The curriculum file gives every course a stable id
 
-**Amends ADR 0003. Not implemented yet.**
+**Amends ADR 0003. Implemented in #54.**
 
 Version 2 of the curriculum file gives every course, area and track an id generated with nanoid when it is created, kept through every edit and every export. Version 1 renumbers ids from 1 on export, so two revisions of a curriculum cannot tell whether a course is the same one, and a trajectory, whose enrollments point to a course id, can end up pointing to another course after a fix. Stable ids are what diffs, merges and moving a trajectory to a newer revision rely on. We chose a generated id over the course code because a curriculum can be published without codes and have them added later, and over matching courses by name and slot because both change in the edits we most need to follow.
 

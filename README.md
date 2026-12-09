@@ -19,7 +19,7 @@ Mi Malla is a web app that lets university students customize their curriculum a
 | Institution | Programs |
 | --- | --- |
 | Universidad de Chile (UCH) | Química y Farmacia |
-| Universidad Diego Portales (UDP) | Derecho, Diseño, Ingeniería Civil (Plan Común, Industrial, Informática y Telecomunicaciones, Obras Civiles), Obstetricia y Neonatología, Psicología |
+| Universidad Diego Portales (UDP) | Derecho, Ingeniería Civil (Plan Común, Industrial, Informática y Telecomunicaciones, Obras Civiles), Obstetricia y Neonatología, Psicología |
 
 Is your program missing? See [Adding a curriculum](CONTRIBUTING.md#adding-a-curriculum).
 

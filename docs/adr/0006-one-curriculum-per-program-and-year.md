@@ -25,7 +25,7 @@ The risk of a single curriculum is a maintainer who stops answering, so no curri
 - Nobody approves their own proposal, except a maintainer in the curriculums they maintain. Admins can approve in any curriculum and reassign maintainers.
 - A proposal merges on its own when it starts from the current revision. Otherwise its changes are merged course by course and field by field, and it has a conflict only where both sides changed the same field of the same course.
 - A proposal cannot change the program or effective year of a curriculum; an admin corrects them.
-- A curriculum for a program not yet in the catalog stays a draft, visible only to its author, until an admin approves the program.
+- A curriculum for a program not yet in the catalog is published like any other: its author creates the institution and the program in the same step (ADR 0008).
 - Curriculums are never deleted. An admin can archive one, and trajectories that use it keep working.
 - To limit spam, a user can publish at most 3 curriculums and open at most 20 proposals per day, and only users with an approved proposal or an account at least 7 days old count toward approving the proposals of others.
 - Admins are named only by a script run against the production database.

@@ -1,11 +1,11 @@
 # Mi Malla
 
-Mi Malla lets a university student start from the official curriculum of their program and plan, term by term, when they take each course and which ones they have passed.
+Mi Malla lets a student start from the official curriculum of their program and plan, term by term, when they take each course and which ones they have passed.
 
 ## Catalog
 
 **Institution**:
-A university that offers programs.
+A university or other institution of higher education, in any country, that offers programs.
 _Avoid_: University, school
 
 **Department**:
@@ -15,6 +15,10 @@ _Avoid_: Faculty
 **Program**:
 A degree course of study that an institution offers for admission, such as Derecho at UDP. A program has one or more curriculums over time. A common first cycle, such as Ingeniería Civil Plan Común, is a program when students are admitted to it directly.
 _Avoid_: Career, carrera, degree
+
+**Discontinued program**:
+A program its institution no longer admits students to. Its curriculums stay in the catalog. Shown in the UI as "ya no se imparte".
+_Avoid_: Closed, inactive, archived (archiving applies to curriculums)
 
 **Catalog**:
 Every published curriculum in Mi Malla, grouped by institution, department and program.
@@ -129,9 +133,6 @@ A curriculum in the catalog that no admin has verified. Shown in the UI as "de l
 **Verified curriculum**:
 A curriculum one of whose revisions an admin checked against its official curriculum. Revisions approved after that one are shown as changes since verification. Shown in the UI as "verificada".
 _Avoid_: Official (an official curriculum is the institution's own)
-
-**Draft curriculum**:
-A curriculum for a program not yet in the catalog, visible only to its author until an admin adds the program.
 
 **Archived curriculum**:
 A curriculum an admin removed from the catalog, such as spam or a duplicate. Trajectories that use it keep working.
