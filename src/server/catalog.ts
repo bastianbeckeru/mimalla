@@ -39,10 +39,16 @@ const cachedProgram = unstable_cache(
   options,
 );
 
-const cachedCurriculumFile = unstable_cache(
-  (params: CurriculumParams) => catalog.getCurriculumFile(db, params),
-  ["curriculum-file"],
+const cachedCurrentRevisionFile = unstable_cache(
+  (params: CurriculumParams) => catalog.getCurrentRevisionFile(db, params),
+  ["current-revision-file"],
   options,
+);
+
+const cachedRevisionFile = unstable_cache(
+  (revisionId: string) => catalog.getRevisionFile(db, revisionId),
+  ["revision-file"],
+  { revalidate: false },
 );
 
 const cachedCurriculum = unstable_cache(
@@ -92,9 +98,15 @@ export async function getProgram(params: ProgramParams) {
     : null;
 }
 
-export async function getCurriculumFile(params: CurriculumParams) {
+export async function getCurrentRevisionFile(params: CurriculumParams) {
   return isListed(await getCurriculumParams(), params)
-    ? cachedCurriculumFile(params)
+    ? cachedCurrentRevisionFile(params)
+    : null;
+}
+
+export async function getRevisionFile(revisionId: string) {
+  return isEntityId("revision", revisionId)
+    ? cachedRevisionFile(revisionId)
     : null;
 }
 

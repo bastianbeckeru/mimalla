@@ -5,9 +5,11 @@ import {
   findCurrentRevision,
   findCurriculumId,
   getCatalog,
+  getCurrentRevisionFile,
   getCurriculum,
   getCurriculumParams,
   getProgram,
+  getRevisionFile,
 } from "@/server/db/queries/catalog";
 import { importCurriculum } from "@/server/db/queries/curriculums";
 import {
@@ -248,6 +250,45 @@ describe("catalog queries", () => {
     });
     expect(JSON.parse(current?.file ?? "{}").effectiveYear).toBe(2023);
     expect(await findCurrentRevision(db, "cur_missing")).toBeNull();
+  });
+
+  test("read the current revision of a curriculum with the first one, and any revision by id", async () => {
+    const { db, authorId, programId } = await setUp();
+    const file = readSample("udp/derecho_2023.malla");
+    const first = await importCurriculum(db, {
+      programId,
+      file,
+      authorId,
+      message: "Importada",
+      verified: true,
+    });
+    const second = await importCurriculum(db, {
+      programId,
+      file: JSON.stringify({ ...JSON.parse(file), versionName: "v6.1" }),
+      authorId,
+      message: "Nuevo nombre de versión",
+      verified: false,
+    });
+    if (!first.ok || !second.ok) throw new Error("Import failed");
+    const params = {
+      institutionAcronym: "udp",
+      programSlug: "derecho",
+      effectiveYear: "2023",
+    };
+
+    const current = await getCurrentRevisionFile(db, params);
+
+    expect(current).toMatchObject({
+      revisionId: second.revisionId,
+      firstRevisionId: first.revisionId,
+    });
+    expect(JSON.parse(current?.file ?? "{}").versionName).toBe("v6.1");
+    const firstFile = await getRevisionFile(db, first.revisionId);
+    expect(JSON.parse(firstFile ?? "{}").versionName).not.toBe("v6.1");
+    expect(await getRevisionFile(db, "rev_missing")).toBeNull();
+    expect(
+      await getCurrentRevisionFile(db, { ...params, effectiveYear: "1999" }),
+    ).toBeNull();
   });
 
   test("list the institutions and programs to publish for", async () => {
