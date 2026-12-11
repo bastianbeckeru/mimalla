@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import CurriculumTabs from "@/components/proposals/curriculum-tabs";
 import { getCurriculumSummary } from "@/server/history";
 
+const listFormat = new Intl.ListFormat("es", { type: "conjunction" });
+
 export default async function CurriculumLayout({
   children,
   params,
@@ -26,11 +28,25 @@ export default async function CurriculumLayout({
             {summary.programName} {summary.effectiveYear}
           </Link>
         </h1>
+        {summary.maintainers.length > 0 && (
+          <p className="text-muted-foreground text-sm">
+            Mantenida por{" "}
+            <Link
+              href={`${base}/maintainers`}
+              className="hover:text-foreground underline-offset-4 hover:underline"
+            >
+              {listFormat.format(
+                summary.maintainers.map(({ username }) => `@${username}`),
+              )}
+            </Link>
+          </p>
+        )}
       </header>
       <CurriculumTabs
         tabs={[
           { href: `${base}/proposals`, label: "Propuestas" },
           { href: `${base}/history`, label: "Historial" },
+          { href: `${base}/maintainers`, label: "Mantenedores" },
         ]}
       />
       {children}

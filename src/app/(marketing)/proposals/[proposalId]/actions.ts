@@ -1,9 +1,7 @@
 "use server";
 
-import { refresh, updateTag } from "next/cache";
-import { headers } from "next/headers";
+import { updateTag } from "next/cache";
 import { z } from "zod";
-import { auth } from "@/server/auth";
 import { CATALOG_TAG } from "@/server/catalog";
 import { db } from "@/server/db/client";
 import {
@@ -13,9 +11,8 @@ import {
   reviewProposal,
 } from "@/server/db/queries/reviews";
 import { REVIEW_VERDICTS } from "@/server/db/schema/collaboration";
+import { asSignedIn } from "@/server/signed-in-action";
 import type { Verdict } from "@/types/contributions";
-
-type ActionResult = { ok: true } | { ok: false; reason: string };
 
 const proposalIdSchema = z.string().min(1).max(64);
 
@@ -26,25 +23,6 @@ const commentSchema = z
   .trim()
   .min(1, "Escribe un comentario.")
   .max(2000, "El comentario puede tener hasta 2000 caracteres.");
-
-async function asSignedIn<T>(
-  schema: z.ZodType<T>,
-  input: unknown,
-  work: (userId: string, data: T) => Promise<ActionResult>,
-): Promise<ActionResult> {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session)
-    return { ok: false, reason: "Tu sesión expiró. Vuelve a iniciar sesión." };
-  const parsed = schema.safeParse(input);
-  if (!parsed.success)
-    return {
-      ok: false,
-      reason: parsed.error.issues[0]?.message ?? "Revisa los datos del envío.",
-    };
-  const result = await work(session.user.id, parsed.data);
-  if (result.ok) refresh();
-  return result;
-}
 
 export async function approve(proposalId: string) {
   return asSignedIn(proposalIdSchema, proposalId, async (userId, id) => {

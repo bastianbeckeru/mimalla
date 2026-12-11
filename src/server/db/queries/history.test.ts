@@ -48,7 +48,7 @@ describe("listRevisions", () => {
 });
 
 describe("findCurriculumSummary", () => {
-  test("names the program, institution and year of a curriculum", async () => {
+  test("names the program, institution, year and maintainers of a curriculum", async () => {
     const setup = await setUpCurriculum();
 
     expect(
@@ -60,6 +60,9 @@ describe("findCurriculumSummary", () => {
       institutionName: "Universidad Diego Portales",
       effectiveYear: 2023,
       isArchived: false,
+      maintainers: [
+        { id: setup.maintainerId, username: "mantenedora", image: null },
+      ],
     });
     expect(await findCurriculumSummary(setup.db, "cur_missing1")).toBeNull();
   });
