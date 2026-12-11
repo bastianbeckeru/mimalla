@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   changeUsername,
   findAvailableUsername,
+  findUserByEmail,
   grantAdmin,
 } from "@/server/db/queries/users";
 import { user } from "@/server/db/schema";
@@ -74,6 +75,18 @@ describe("changeUsername", () => {
     });
     expect((await changeUsername(db, id, "a b")).ok).toBe(false);
     expect((await changeUsername(db, id, "ab")).ok).toBe(false);
+  });
+});
+
+describe("findUserByEmail", () => {
+  test("finds a user whatever the case of the email", async () => {
+    const db = await createTestDatabase();
+    const { id } = await insertUser(db, {
+      email: "a@example.com",
+      username: "ana",
+    });
+    expect(await findUserByEmail(db, " A@Example.com ")).toEqual({ id });
+    expect(await findUserByEmail(db, "b@example.com")).toBeUndefined();
   });
 });
 

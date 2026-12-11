@@ -6,7 +6,7 @@ import { diffCurriculums, mergeCurriculums } from "@/curriculum/revisions";
 import { are, crs } from "@/test/ids";
 import type { Course, Curriculum } from "@/types/curriculum";
 
-const CATALOG = path.join(import.meta.dir, "../server/db/curriculums");
+const SAMPLES = path.join(import.meta.dir, "../server/db/sample-curriculums");
 
 function nth<T>(items: T[], index: number) {
   const item = items[index];
@@ -14,15 +14,15 @@ function nth<T>(items: T[], index: number) {
   return item;
 }
 
-function loadCatalogCurriculum(file: string): Curriculum {
-  const result = importFile(readFileSync(path.join(CATALOG, file), "utf8"));
+function loadSampleCurriculum(file: string): Curriculum {
+  const result = importFile(readFileSync(path.join(SAMPLES, file), "utf8"));
   if (!result.ok) throw new Error(result.reason);
   return result.draft.curriculum;
 }
 
 describe("diffCurriculums", () => {
   test("finds no change between a revision and itself", () => {
-    const curriculum = loadCatalogCurriculum("udp/derecho_2023.malla");
+    const curriculum = loadSampleCurriculum("udp/derecho_2023.malla");
 
     const diff = diffCurriculums(curriculum, structuredClone(curriculum));
 
@@ -34,7 +34,7 @@ describe("diffCurriculums", () => {
   });
 
   test("reports only the slot change of a moved course", () => {
-    const before = loadCatalogCurriculum("udp/derecho_2023.malla");
+    const before = loadSampleCurriculum("udp/derecho_2023.malla");
     const after = structuredClone(before);
     const moved = after.courses[0];
     if (!moved) throw new Error("The curriculum has no courses");
@@ -52,7 +52,7 @@ describe("diffCurriculums", () => {
   });
 
   test("ignores the order of slots, tracks and prerequisites", () => {
-    const before = loadCatalogCurriculum("uch/quimica-y-farmacia_2025.malla");
+    const before = loadSampleCurriculum("uch/quimica-y-farmacia_2025.malla");
     const course = before.courses.find(
       ({ prerequisiteIds }) => prerequisiteIds.length > 1,
     );
@@ -69,7 +69,7 @@ describe("diffCurriculums", () => {
   });
 
   test("lists added, removed and changed courses, areas and tracks", () => {
-    const before = loadCatalogCurriculum("uch/quimica-y-farmacia_2025.malla");
+    const before = loadSampleCurriculum("uch/quimica-y-farmacia_2025.malla");
     const after = structuredClone(before);
     const [removedCourse, renamedCourse] = after.courses.splice(0, 2);
     const [removedTrack, renamedTrack] = after.tracks.splice(0, 2);
@@ -148,7 +148,7 @@ function editCourse(
 }
 
 describe("mergeCurriculums", () => {
-  const base = loadCatalogCurriculum(
+  const base = loadSampleCurriculum(
     "udp/ingenieria-civil-industrial_2026.malla",
   );
 
@@ -321,7 +321,7 @@ describe("mergeCurriculums", () => {
 
 describe("diffCurriculums key order", () => {
   test("ignores the order of the keys of a slot", () => {
-    const curriculum = loadCatalogCurriculum("udp/derecho_2023.malla");
+    const curriculum = loadSampleCurriculum("udp/derecho_2023.malla");
     const reordered = editCourse(curriculum, 0, (course) => {
       course.slots = course.slots.map(({ programYear, term, position }) => ({
         position,

@@ -9,6 +9,8 @@ const nanoid = customAlphabet(
 const ENTITY_PREFIXES = {
   institution: "ins",
   program: "prg",
+  curriculum: "cur",
+  revision: "rev",
   user: "usr",
   session: "ses",
   account: "acc",

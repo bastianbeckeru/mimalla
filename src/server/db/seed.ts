@@ -1,6 +1,11 @@
 import { sql } from "drizzle-orm";
 import type { Database } from "@/server/db/database";
-import { institution, type ProgramMetadata, program } from "@/server/db/schema";
+import {
+  institution,
+  type ProgramMetadata,
+  program,
+  user,
+} from "@/server/db/schema";
 
 export type SeedProgram = {
   slug: string;
@@ -52,4 +57,21 @@ export async function seedCatalog(
         });
     }
   });
+}
+
+const SAMPLE_AUTHOR = {
+  name: "Mi Malla",
+  email: "samples@mimalla.invalid",
+  username: "mimalla-samples",
+};
+
+/** Returns the id of the user that authors the sample curriculums, creating it once. */
+export async function seedSampleAuthor(db: Database) {
+  await db.insert(user).values(SAMPLE_AUTHOR).onConflictDoNothing();
+  const author = await db.query.user.findFirst({
+    columns: { id: true },
+    where: { email: SAMPLE_AUTHOR.email },
+  });
+  if (!author) throw new Error("The sample author was not saved");
+  return author.id;
 }

@@ -1,0 +1,76 @@
+import { unstable_cache } from "next/cache";
+import { db } from "@/server/db/client";
+import type {
+  CurriculumParams,
+  ProgramParams,
+} from "@/server/db/queries/catalog";
+import * as catalog from "@/server/db/queries/catalog";
+
+export const CATALOG_TAG = "catalog";
+
+const options = { tags: [CATALOG_TAG] };
+
+export const getCatalog = unstable_cache(
+  () => catalog.getCatalog(db),
+  ["catalog"],
+  options,
+);
+
+export const getProgramParams = unstable_cache(
+  () => catalog.getProgramParams(db),
+  ["program-params"],
+  options,
+);
+
+export const getCurriculumParams = unstable_cache(
+  () => catalog.getCurriculumParams(db),
+  ["curriculum-params"],
+  options,
+);
+
+const cachedProgram = unstable_cache(
+  (params: ProgramParams) => catalog.getProgram(db, params),
+  ["program"],
+  options,
+);
+
+const cachedCurriculumFile = unstable_cache(
+  (params: CurriculumParams) => catalog.getCurriculumFile(db, params),
+  ["curriculum-file"],
+  options,
+);
+
+const cachedCurriculum = unstable_cache(
+  (params: CurriculumParams) => catalog.getCurriculum(db, params),
+  ["curriculum"],
+  options,
+);
+
+function isListed<Params extends ProgramParams>(
+  published: Params[],
+  given: Params,
+) {
+  return published.some((params) =>
+    Object.keys(params).every(
+      (key) => params[key as keyof Params] === given[key as keyof Params],
+    ),
+  );
+}
+
+export async function getProgram(params: ProgramParams) {
+  return isListed(await getProgramParams(), params)
+    ? cachedProgram(params)
+    : null;
+}
+
+export async function getCurriculumFile(params: CurriculumParams) {
+  return isListed(await getCurriculumParams(), params)
+    ? cachedCurriculumFile(params)
+    : null;
+}
+
+export async function getCurriculum(params: CurriculumParams) {
+  return isListed(await getCurriculumParams(), params)
+    ? cachedCurriculum(params)
+    : null;
+}

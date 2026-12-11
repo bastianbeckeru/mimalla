@@ -20,6 +20,41 @@ export const relations = defineRelations(schema, (r) => ({
       optional: false,
     }),
   },
+  curriculum: {
+    program: r.one.program({
+      from: r.curriculum.programId,
+      to: r.program.id,
+      optional: false,
+    }),
+    currentRevision: r.one.revision({
+      from: r.curriculum.currentRevisionId,
+      to: r.revision.id,
+      alias: "current_revision",
+    }),
+    verifiedRevision: r.one.revision({
+      from: r.curriculum.verifiedRevisionId,
+      to: r.revision.id,
+      alias: "verified_revision",
+    }),
+    revisions: r.many.revision({
+      from: r.curriculum.id,
+      to: r.revision.curriculumId,
+      alias: "curriculum_revisions",
+    }),
+  },
+  revision: {
+    curriculum: r.one.curriculum({
+      from: r.revision.curriculumId,
+      to: r.curriculum.id,
+      optional: false,
+      alias: "curriculum_revisions",
+    }),
+    author: r.one.user({
+      from: r.revision.authorId,
+      to: r.user.id,
+      optional: false,
+    }),
+  },
   institution: {
     programs: r.many.program({
       from: r.institution.id,
@@ -27,6 +62,10 @@ export const relations = defineRelations(schema, (r) => ({
     }),
   },
   program: {
+    curriculums: r.many.curriculum({
+      from: r.program.id,
+      to: r.curriculum.programId,
+    }),
     institution: r.one.institution({
       from: r.program.institutionId,
       to: r.institution.id,

@@ -1,9 +1,7 @@
 import ProgramPage from "@/components/curriculum/program-page";
-import { getProgramParams } from "@/server/db/curriculums";
+import { getProgramParams } from "@/server/catalog";
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
+export async function generateStaticParams() {
   return getProgramParams();
 }
 

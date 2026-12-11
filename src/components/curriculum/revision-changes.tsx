@@ -22,7 +22,7 @@ import type {
   ItemDiff,
 } from "@/types/revision";
 
-const KIND_LABELS: Record<ChangeKind, string> = {
+export const CHANGE_KIND_LABELS: Record<ChangeKind, string> = {
   added: "Nuevo",
   removed: "Eliminado",
   changed: "Modificado",
@@ -181,7 +181,7 @@ function ChangeList({
             <div className="flex items-start justify-between gap-2">
               <span className="font-medium">{entry.name}</span>
               <Badge className={KIND_BADGE_CLASSES[entry.kind]}>
-                {KIND_LABELS[entry.kind]}
+                {CHANGE_KIND_LABELS[entry.kind]}
               </Badge>
             </div>
             {entry.fields.length > 0 && (

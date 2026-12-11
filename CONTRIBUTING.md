@@ -30,7 +30,14 @@ Opening a pull request does not oblige the maintainers to review or merge it. We
    bun run dev
    ```
 
-No environment variables are needed to run the app: the catalog, the builder and trajectories work without them, and only signing in fails. The `db:*` and `auth:*` scripts need `DATABASE_URL`, a Neon connection string, and signing in also needs the Better Auth and Google variables (see `.env.example`). Database tests run without any of them.
+The catalog reads curriculums from the database, so the app needs `DATABASE_URL`, a Neon connection string. A free Neon project, or a branch of one, is enough. Copy `.env.example` to `.env`, set it, and load the sample data:
+
+```sh
+bun run db:migrate
+bun run db:seed --samples
+```
+
+The seed adds the institutions and programs of the catalog, and `--samples` a few sample curriculums authored by a sample user. Never pass `--samples` against the production database. Signing in also needs the Better Auth and Google variables (see `.env.example`). Database tests run on PGlite, without any of them.
 
 Admins are named only by a script run against the production database: `bun run auth:grant-admin <email>`, for a user who has already signed in once.
 
@@ -97,13 +104,17 @@ Maintainers update `version` in `package.json` when they publish a release.
 
 ## Adding a curriculum
 
-Curricula are stored as curriculum files in `src/server/db/curriculums/<institution-acronym>/<program-slug>_<effective-year>.malla`, the same format the builder downloads (ADR 0004). The program list, routes, versions and search are derived from these files.
+Curriculums live in the database as revisions (ADR 0005). Each revision is a curriculum file, the same format the builder downloads (ADR 0004).
 
 1. Lay out the curriculum in the builder (`/builder`), or write the file from the official PDF following `public/builder/pdf-to-malla.md`, and download it.
-2. Save it in the folder of its institution. A new version of an existing program is a new file with its effective year.
-3. For a new program, register its department, SIES and DEMRE codes and schedule in `src/server/db/programs.ts`, and its institution if it is new. The institution name must match the one in the file.
-4. Run `bun test`, which loads every curriculum file, and check the program page in the app.
-5. In the pull request, link the official source of the curriculum and confirm that you checked every course, credit and prerequisite against it. This applies in particular if an LLM converted the PDF.
+2. Open an issue with the file, a link to the official source of the curriculum, and confirmation that you checked every course, credit and prerequisite against it. This applies in particular if an LLM converted the PDF.
+3. A maintainer imports it as a revision of its program:
+
+   ```sh
+   bun run db:import-curriculum derecho_2023.malla --program udp/derecho --author <email> --message "Malla 2023" [--verified] [--site https://mimalla.vercel.app]
+   ```
+
+   `--author` is the email of a user who has signed in. `--site` refreshes the cached catalog of that running app, and needs its `REVALIDATE_SECRET`. The command refuses a file whose program name differs from the program's. Until contributors can create programs in the app (#59), a new program or institution is added to `src/server/db/programs.ts` and loaded with `bun run db:seed`, without `--samples`. The seed rewrites the name and metadata of every program listed there. `--samples` refuses to run against a database with an admin, such as production.
 
 ## License
 

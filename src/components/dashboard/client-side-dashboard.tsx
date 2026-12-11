@@ -5,9 +5,7 @@ import { Loader2, Redo2, Undo2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import AreasLegend from "@/components/curriculum/areas-legend";
-import NewTrajectoryFlow, {
-  PROGRAM_PARAM,
-} from "@/components/dashboard/new-trajectory-flow";
+import NewTrajectoryFlow from "@/components/dashboard/new-trajectory-flow";
 import Sidebar from "@/components/dashboard/sidebar";
 import TrajectoryBoard from "@/components/trajectory/trajectory-board";
 import { Button } from "@/components/ui/button";
@@ -43,6 +41,7 @@ import {
 } from "@/utils/curriculum";
 import { fetchCurriculum } from "@/utils/curriculum-file";
 import { getCumulativeAverage } from "@/utils/grades";
+import { PROGRAM_PARAM } from "@/utils/routes";
 import { parseSidebarWidth } from "@/utils/sidebar-width";
 import {
   createEnrollments,

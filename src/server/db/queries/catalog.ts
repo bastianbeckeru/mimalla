@@ -1,0 +1,172 @@
+import { importFile } from "@/curriculum/import";
+import type { Database } from "@/server/db/database";
+import type {
+  CatalogInstitution,
+  Curriculum,
+  Program,
+} from "@/types/curriculum";
+
+export type ProgramParams = {
+  institutionAcronym: string;
+  programSlug: string;
+};
+
+export type CurriculumParams = ProgramParams & {
+  effectiveYear: string;
+};
+
+const OTHER_PROGRAMS_DEPARTMENT = "Otros programas";
+
+const PUBLISHED_YEARS = {
+  columns: { effectiveYear: true },
+  where: {
+    status: "published",
+    currentRevisionId: { isNotNull: true },
+  },
+  orderBy: { effectiveYear: "desc" },
+} as const;
+
+const byName = (a: { name: string }, b: { name: string }) =>
+  a.name.localeCompare(b.name, "es");
+
+const toProgramPath = (
+  institution: { slug: string },
+  program: { slug: string },
+) => `${institution.slug}/${program.slug}`;
+
+async function findPublishedPrograms(db: Database) {
+  const programs = await db.query.program.findMany({
+    with: { institution: true, curriculums: PUBLISHED_YEARS },
+  });
+  return programs.filter((program) => program.curriculums.length > 0);
+}
+
+export async function getCatalog(db: Database): Promise<CatalogInstitution[]> {
+  const institutions = new Map<string, CatalogInstitution>();
+
+  for (const program of await findPublishedPrograms(db)) {
+    const { institution } = program;
+    const catalogInstitution = institutions.get(institution.id) ?? {
+      name: institution.name,
+      acronym: institution.acronym,
+      departments: [],
+    };
+    institutions.set(institution.id, catalogInstitution);
+
+    const departmentName =
+      program.metadata.department?.name ?? OTHER_PROGRAMS_DEPARTMENT;
+    let department = catalogInstitution.departments.find(
+      ({ name }) => name === departmentName,
+    );
+    if (!department) {
+      department = { name: departmentName, programs: [] };
+      catalogInstitution.departments.push(department);
+    }
+    department.programs.push({
+      name: program.name,
+      path: toProgramPath(institution, program),
+      effectiveYears: program.curriculums.map((c) => c.effectiveYear),
+    });
+  }
+
+  return [...institutions.values()].sort(byName).map((institution) => ({
+    ...institution,
+    departments: institution.departments.sort(byName).map((department) => ({
+      ...department,
+      programs: department.programs.sort(byName),
+    })),
+  }));
+}
+
+export async function getProgramParams(db: Database): Promise<ProgramParams[]> {
+  return (await findPublishedPrograms(db)).map((program) => ({
+    institutionAcronym: program.institution.slug,
+    programSlug: program.slug,
+  }));
+}
+
+export async function getCurriculumParams(
+  db: Database,
+): Promise<CurriculumParams[]> {
+  return (await findPublishedPrograms(db)).flatMap((program) =>
+    program.curriculums.map(({ effectiveYear }) => ({
+      institutionAcronym: program.institution.slug,
+      programSlug: program.slug,
+      effectiveYear: String(effectiveYear),
+    })),
+  );
+}
+
+function findProgram(
+  db: Database,
+  { institutionAcronym, programSlug }: ProgramParams,
+) {
+  return db.query.program.findFirst({
+    where: { slug: programSlug, institution: { slug: institutionAcronym } },
+    with: { institution: true, curriculums: PUBLISHED_YEARS },
+  });
+}
+
+export async function findProgramByParams(
+  db: Database,
+  { institutionAcronym, programSlug }: ProgramParams,
+) {
+  const found = await db.query.program.findFirst({
+    columns: { id: true, name: true },
+    where: { slug: programSlug, institution: { slug: institutionAcronym } },
+  });
+  return found ?? null;
+}
+
+export async function getProgram(
+  db: Database,
+  params: ProgramParams,
+): Promise<Program | null> {
+  const program = await findProgram(db, params);
+  if (!program || program.curriculums.length === 0) return null;
+  return {
+    name: program.name,
+    path: toProgramPath(program.institution, program),
+    institution: {
+      name: program.institution.name,
+      acronym: program.institution.acronym,
+    },
+    schedule: program.metadata.schedule ?? null,
+    effectiveYears: program.curriculums.map((c) => c.effectiveYear),
+  };
+}
+
+export async function getCurriculumFile(
+  db: Database,
+  { institutionAcronym, programSlug, effectiveYear }: CurriculumParams,
+) {
+  const found = await db.query.curriculum.findFirst({
+    columns: {},
+    where: {
+      effectiveYear: Number(effectiveYear),
+      status: "published",
+      program: {
+        slug: programSlug,
+        institution: { slug: institutionAcronym },
+      },
+    },
+    with: { currentRevision: { columns: { content: true } } },
+  });
+  return found?.currentRevision
+    ? JSON.stringify(found.currentRevision.content)
+    : null;
+}
+
+export async function getCurriculum(
+  db: Database,
+  params: CurriculumParams,
+): Promise<Curriculum | null> {
+  const file = await getCurriculumFile(db, params);
+  if (file === null) return null;
+  const result = importFile(file);
+  if (!result.ok)
+    throw new Error(
+      `The current revision of ${params.institutionAcronym}/${params.programSlug}/${params.effectiveYear} is invalid: ${result.reason}`,
+    );
+  return result.draft.curriculum;
+}
