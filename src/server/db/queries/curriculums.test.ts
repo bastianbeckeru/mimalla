@@ -2,12 +2,18 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
+  findCurrentRevision,
+  findCurriculumId,
   getCatalog,
   getCurriculum,
   getCurriculumParams,
   getProgram,
 } from "@/server/db/queries/catalog";
 import { importCurriculum } from "@/server/db/queries/curriculums";
+import {
+  listInstitutionOptions,
+  listProgramOptions,
+} from "@/server/db/queries/institutions";
 import { curriculum, revision, user } from "@/server/db/schema";
 import { seedCatalog } from "@/server/db/seed";
 import { createTestDatabase } from "@/test/database";
@@ -214,5 +220,64 @@ describe("catalog queries", () => {
         programSlug: "psicologia",
       }),
     ).toBeNull();
+  });
+
+  test("find the current revision of a curriculum to edit it", async () => {
+    const { db, authorId, programId } = await setUp();
+    const imported = await importCurriculum(db, {
+      programId,
+      file: readSample("udp/derecho_2023.malla"),
+      authorId,
+      message: "Importada",
+      verified: true,
+    });
+    if (!imported.ok) throw new Error("Import failed");
+
+    const curriculumId = await findCurriculumId(db, {
+      institutionAcronym: "udp",
+      programSlug: "derecho",
+      effectiveYear: "2023",
+    });
+
+    expect(curriculumId).toBe(imported.curriculumId);
+    const current = await findCurrentRevision(db, imported.curriculumId);
+    expect(current).toMatchObject({
+      curriculumId: imported.curriculumId,
+      revisionId: imported.revisionId,
+      path: "udp/derecho/2023",
+    });
+    expect(JSON.parse(current?.file ?? "{}").effectiveYear).toBe(2023);
+    expect(await findCurrentRevision(db, "cur_missing")).toBeNull();
+  });
+
+  test("list the institutions and programs to publish for", async () => {
+    const { db, authorId, programId } = await setUp();
+    const imported = await importCurriculum(db, {
+      programId,
+      file: readSample("udp/derecho_2023.malla"),
+      authorId,
+      message: "Importada",
+      verified: true,
+    });
+
+    if (!imported.ok) throw new Error("Import failed");
+
+    const institutions = await listInstitutionOptions(db);
+    expect(institutions).toEqual([
+      expect.objectContaining({
+        name: "Universidad Diego Portales",
+        acronym: "UDP",
+        country: "CL",
+      }),
+    ]);
+    expect(await listProgramOptions(db, institutions[0]?.id ?? "")).toEqual([
+      {
+        id: programId,
+        name: "Derecho",
+        department: "Facultad de Derecho",
+        curriculums: [{ id: imported.curriculumId, effectiveYear: 2023 }],
+      },
+      expect.objectContaining({ name: "Psicología", curriculums: [] }),
+    ]);
   });
 });

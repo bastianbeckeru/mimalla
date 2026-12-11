@@ -5,7 +5,7 @@ import type { Schedule } from "@/types/curriculum";
 export type InstitutionMetadata = Record<string, never>;
 
 export type ProgramMetadata = {
-  department?: { name: string; acronym: string };
+  department?: { name: string; acronym?: string };
   siesCode?: string;
   demreCode?: number;
   schedule?: Schedule;

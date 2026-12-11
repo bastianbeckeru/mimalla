@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Avatar from "@/components/account/avatar";
+import OwnProposals from "@/components/account/own-proposals";
 import SignInPrompt from "@/components/account/sign-in-prompt";
 import UsernameForm from "@/components/account/username-form";
 import { auth } from "@/server/auth";
+import { db } from "@/server/db/client";
+import { listOwnProposals } from "@/server/db/queries/proposals";
 
 export const metadata: Metadata = { title: "Mi cuenta · Mi Malla" };
 
@@ -29,6 +32,9 @@ export default async function AccountPage() {
             </div>
           </div>
           <UsernameForm username={session.user.username ?? ""} />
+          <OwnProposals
+            proposals={await listOwnProposals(db, session.user.id)}
+          />
         </>
       ) : (
         <SignInPrompt />

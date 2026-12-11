@@ -1,10 +1,15 @@
 import { unstable_cache } from "next/cache";
 import { db } from "@/server/db/client";
+import { isEntityId } from "@/server/db/columns";
 import type {
   CurriculumParams,
   ProgramParams,
 } from "@/server/db/queries/catalog";
 import * as catalog from "@/server/db/queries/catalog";
+import {
+  listInstitutionOptions,
+  listProgramOptions,
+} from "@/server/db/queries/institutions";
 
 export const CATALOG_TAG = "catalog";
 
@@ -46,6 +51,30 @@ const cachedCurriculum = unstable_cache(
   options,
 );
 
+export const getInstitutionOptions = unstable_cache(
+  () => listInstitutionOptions(db),
+  ["institution-options"],
+  options,
+);
+
+const cachedProgramOptions = unstable_cache(
+  (institutionId: string) => listProgramOptions(db, institutionId),
+  ["program-options"],
+  options,
+);
+
+const cachedCurrentRevision = unstable_cache(
+  (curriculumId: string) => catalog.findCurrentRevision(db, curriculumId),
+  ["current-revision"],
+  options,
+);
+
+const cachedCurriculumId = unstable_cache(
+  (params: CurriculumParams) => catalog.findCurriculumId(db, params),
+  ["curriculum-id"],
+  options,
+);
+
 function isListed<Params extends ProgramParams>(
   published: Params[],
   given: Params,
@@ -72,5 +101,23 @@ export async function getCurriculumFile(params: CurriculumParams) {
 export async function getCurriculum(params: CurriculumParams) {
   return isListed(await getCurriculumParams(), params)
     ? cachedCurriculum(params)
+    : null;
+}
+
+export async function getCurriculumId(params: CurriculumParams) {
+  return isListed(await getCurriculumParams(), params)
+    ? cachedCurriculumId(params)
+    : null;
+}
+
+export async function getProgramOptions(institutionId: string) {
+  return isEntityId("institution", institutionId)
+    ? cachedProgramOptions(institutionId)
+    : null;
+}
+
+export async function getCurrentRevision(curriculumId: string) {
+  return isEntityId("curriculum", curriculumId)
+    ? cachedCurrentRevision(curriculumId)
     : null;
 }

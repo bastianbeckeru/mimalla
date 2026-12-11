@@ -34,6 +34,12 @@ const toProgramPath = (
   program: { slug: string },
 ) => `${institution.slug}/${program.slug}`;
 
+export const toCurriculumPath = (
+  institution: { slug: string },
+  program: { slug: string },
+  effectiveYear: number,
+) => `${toProgramPath(institution, program)}/${effectiveYear}`;
+
 async function findPublishedPrograms(db: Database) {
   const programs = await db.query.program.findMany({
     with: { institution: true, curriculums: PUBLISHED_YEARS },
@@ -48,7 +54,7 @@ export async function getCatalog(db: Database): Promise<CatalogInstitution[]> {
     const { institution } = program;
     const catalogInstitution = institutions.get(institution.id) ?? {
       name: institution.name,
-      acronym: institution.acronym,
+      acronym: institution.acronym || institution.name,
       departments: [],
     };
     institutions.set(institution.id, catalogInstitution);
@@ -129,11 +135,48 @@ export async function getProgram(
     path: toProgramPath(program.institution, program),
     institution: {
       name: program.institution.name,
-      acronym: program.institution.acronym,
+      acronym: program.institution.acronym || program.institution.name,
     },
     schedule: program.metadata.schedule ?? null,
     effectiveYears: program.curriculums.map((c) => c.effectiveYear),
   };
+}
+
+export async function findCurrentRevision(db: Database, curriculumId: string) {
+  const found = await db.query.curriculum.findFirst({
+    columns: { id: true, effectiveYear: true },
+    where: { id: curriculumId, status: "published" },
+    with: {
+      currentRevision: { columns: { id: true, content: true } },
+      program: { columns: { slug: true }, with: { institution: true } },
+    },
+  });
+  if (!found?.currentRevision) return null;
+  return {
+    curriculumId: found.id,
+    revisionId: found.currentRevision.id,
+    path: toCurriculumPath(
+      found.program.institution,
+      found.program,
+      found.effectiveYear,
+    ),
+    file: JSON.stringify(found.currentRevision.content),
+  };
+}
+
+export async function findCurriculumId(
+  db: Database,
+  { institutionAcronym, programSlug, effectiveYear }: CurriculumParams,
+) {
+  const found = await db.query.curriculum.findFirst({
+    columns: { id: true },
+    where: {
+      effectiveYear: Number(effectiveYear),
+      status: "published",
+      program: { slug: programSlug, institution: { slug: institutionAcronym } },
+    },
+  });
+  return found?.id ?? null;
 }
 
 export async function getCurriculumFile(

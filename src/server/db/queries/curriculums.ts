@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { exportFile } from "@/curriculum/export";
 import { importFile } from "@/curriculum/import";
 import type { Database } from "@/server/db/database";
 import { curriculum, revision } from "@/server/db/schema";
+import { hashContent } from "@/utils/content-hash";
 
 type ImportCurriculumInput = {
   programId: string;
@@ -27,7 +27,7 @@ export async function importCurriculum(
   if (effectiveYear === null)
     return { ok: false, reason: "The file has no effective year." };
   const content = exportFile(imported.draft);
-  const contentHash = createHash("sha256").update(content).digest("hex");
+  const contentHash = hashContent(content);
 
   return db.transaction(async (tx) => {
     await tx

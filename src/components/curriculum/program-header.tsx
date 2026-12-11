@@ -1,8 +1,10 @@
 import { cn } from "cn";
-import { Award, Clock, GraduationCap, Sun } from "lucide-react";
+import { Award, Clock, GraduationCap, PencilLine, Sun } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import ImportCurriculumButton from "@/components/curriculum/import-button";
 import VersionSelect from "@/components/curriculum/version-select";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { REGULAR_TERMS } from "@/curriculum/periods";
 import type {
@@ -57,9 +59,11 @@ function MetaItem({
 export default function ProgramHeader({
   program,
   curriculum,
+  curriculumId,
 }: {
   program: Program;
   curriculum: Curriculum;
+  curriculumId: string;
 }) {
   const credentials = curriculum.tracks
     .filter((track) => track.credentialType !== null)
@@ -114,6 +118,15 @@ export default function ProgramHeader({
           effectiveYears={program.effectiveYears}
           effectiveYear={curriculum.effectiveYear ?? 0}
         />
+        <Button
+          variant="outline"
+          className="max-md:hidden"
+          nativeButton={false}
+          render={<Link href={`/builder?curriculum=${curriculumId}`} />}
+        >
+          <PencilLine data-icon="inline-start" />
+          Editar esta malla
+        </Button>
         <ImportCurriculumButton program={program} />
       </div>
     </header>

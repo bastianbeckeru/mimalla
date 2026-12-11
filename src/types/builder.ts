@@ -19,6 +19,14 @@ export type Draft = {
   handColoredAreaIds: AreaId[];
 };
 
+export type CurriculumSource = {
+  curriculumId: string;
+  revisionId: string;
+  path: string;
+};
+
+export type CatalogRevision = CurriculumSource & { file: string };
+
 export type Handlers<A extends { type: string }> = {
   [K in A["type"]]: (draft: Draft, action: Extract<A, { type: K }>) => Draft;
 };
