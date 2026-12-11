@@ -207,7 +207,7 @@ export async function stopMaintaining(db: Database, membership: Membership) {
         refuse("No mantienes esta malla.");
       if (!canLeave(await countMaintainers(tx, membership.curriculumId)))
         refuse(
-          "Eres quien único mantiene esta malla. Agrega a alguien más antes de dejarla.",
+          "Eres la única persona que mantiene esta malla. Agrega a alguien más antes de dejarla.",
         );
       await tx
         .delete(maintainer)
