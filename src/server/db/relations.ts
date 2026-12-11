@@ -5,6 +5,11 @@ export const relations = defineRelations(schema, (r) => ({
   user: {
     sessions: r.many.session({ from: r.user.id, to: r.session.userId }),
     accounts: r.many.account({ from: r.user.id, to: r.account.userId }),
+    proposals: r.many.proposal({
+      from: r.user.id,
+      to: r.proposal.authorId,
+      alias: "proposal_author",
+    }),
   },
   session: {
     user: r.one.user({
@@ -77,6 +82,49 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.proposal.authorId,
       to: r.user.id,
       optional: false,
+      alias: "proposal_author",
+    }),
+    resolvedBy: r.one.user({
+      from: r.proposal.resolvedById,
+      to: r.user.id,
+      alias: "proposal_resolved_by",
+    }),
+    mergedRevision: r.one.revision({
+      from: r.proposal.mergedRevisionId,
+      to: r.revision.id,
+      alias: "proposal_merged_revision",
+    }),
+    reviews: r.many.proposalReview({
+      from: r.proposal.id,
+      to: r.proposalReview.proposalId,
+    }),
+    comments: r.many.comment({
+      from: r.proposal.id,
+      to: r.comment.proposalId,
+    }),
+  },
+  proposalReview: {
+    proposal: r.one.proposal({
+      from: r.proposalReview.proposalId,
+      to: r.proposal.id,
+      optional: false,
+    }),
+    reviewer: r.one.user({
+      from: r.proposalReview.reviewerId,
+      to: r.user.id,
+      optional: false,
+    }),
+  },
+  comment: {
+    proposal: r.one.proposal({
+      from: r.comment.proposalId,
+      to: r.proposal.id,
+      optional: false,
+    }),
+    author: r.one.user({
+      from: r.comment.authorId,
+      to: r.user.id,
+      optional: false,
     }),
   },
   revision: {
@@ -90,6 +138,11 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.revision.authorId,
       to: r.user.id,
       optional: false,
+    }),
+    mergedProposals: r.many.proposal({
+      from: r.revision.id,
+      to: r.proposal.mergedRevisionId,
+      alias: "proposal_merged_revision",
     }),
   },
   institution: {

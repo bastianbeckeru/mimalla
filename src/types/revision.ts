@@ -1,4 +1,4 @@
-import type { Area, Course, Track } from "@/types/curriculum";
+import type { Area, Course, Curriculum, Track } from "@/types/curriculum";
 
 export type ItemTypes = { course: Course; area: Area; track: Track };
 export type ItemKind = keyof ItemTypes;
@@ -24,3 +24,18 @@ export type CurriculumDiff = {
 };
 
 export type ChangeKind = "added" | "removed" | "changed";
+
+export type DetailField = Exclude<
+  keyof Curriculum,
+  "areas" | "tracks" | "courses"
+>;
+
+export type Conflict =
+  | { kind: "curriculum"; field: DetailField }
+  | {
+      [K in ItemKind]: {
+        kind: K;
+        id: ItemTypes[K]["id"];
+        field: FieldOf<ItemTypes[K]>;
+      };
+    }[ItemKind];

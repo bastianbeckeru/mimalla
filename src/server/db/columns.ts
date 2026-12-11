@@ -12,6 +12,7 @@ const ENTITY_PREFIXES = {
   curriculum: "cur",
   revision: "rev",
   proposal: "prp",
+  comment: "cmt",
   user: "usr",
   session: "ses",
   account: "acc",

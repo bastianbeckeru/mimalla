@@ -43,3 +43,8 @@ export const proposalSchema = contributionSchema.extend({
   curriculumId: z.string().min(1).max(64),
   baseRevisionId: z.string().min(1).max(64),
 });
+
+export const proposalUpdateSchema = contributionSchema.extend({
+  proposalId: z.string().min(1).max(64),
+  baseRevisionId: z.string().min(1).max(64),
+});

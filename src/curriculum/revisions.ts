@@ -3,7 +3,9 @@ import { exportFile } from "@/curriculum/export";
 import { importFile } from "@/curriculum/import";
 import type { Curriculum } from "@/types/curriculum";
 import type {
+  Conflict,
   CurriculumDiff,
+  DetailField,
   FieldOf,
   Item,
   ItemChange,
@@ -70,21 +72,14 @@ export function diffCurriculums(
   };
 }
 
-type DetailField = Exclude<keyof Curriculum, "areas" | "tracks" | "courses">;
-
-type Conflict =
-  | { kind: "curriculum"; field: DetailField }
-  | {
-      [K in ItemKind]: {
-        kind: K;
-        id: ItemTypes[K]["id"];
-        field: FieldOf<ItemTypes[K]>;
-      };
-    }[ItemKind];
-
 type MergeResult =
   | { ok: true; curriculum: Curriculum }
-  | { ok: false; reason: "conflicts"; conflicts: Conflict[] }
+  | {
+      ok: false;
+      reason: "conflicts";
+      conflicts: Conflict[];
+      oursOnConflict: Curriculum;
+    }
   | { ok: false; reason: "invalid"; message: string };
 
 function findInvalidity(curriculum: Curriculum) {
@@ -172,7 +167,12 @@ export function mergeCurriculums(sides: Sides<Curriculum>): MergeResult {
     courses: mergeItems("course", pick("courses"), conflicts),
   };
   if (conflicts.length > 0)
-    return { ok: false, reason: "conflicts", conflicts };
+    return {
+      ok: false,
+      reason: "conflicts",
+      conflicts,
+      oursOnConflict: curriculum,
+    };
   const invalidity = findInvalidity(curriculum);
   if (invalidity) return { ok: false, reason: "invalid", message: invalidity };
   return { ok: true, curriculum };

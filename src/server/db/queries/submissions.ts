@@ -5,7 +5,12 @@ import { mergeCurriculums } from "@/curriculum/revisions";
 import type { Database } from "@/server/db/database";
 import { toCurriculumPath } from "@/server/db/queries/catalog";
 import { refuse } from "@/server/db/refusal";
-import { curriculum, proposal, revision } from "@/server/db/schema";
+import {
+  curriculum,
+  proposal,
+  proposalReview,
+  revision,
+} from "@/server/db/schema";
 import type { Draft } from "@/types/builder";
 import type { ContributionResult } from "@/types/contributions";
 import type { Curriculum } from "@/types/curriculum";
@@ -44,12 +49,17 @@ type Submission = {
   contribution: Contribution;
 };
 
+type ProposalRevision = Omit<Submission, "baseRevisionId"> & {
+  proposalId: string;
+  baseRevisionId: string;
+};
+
 type StoredRevision = { id: string; content: unknown; contentHash: string };
 
 export const dayAgo = () => new Date(Date.now() - DAY_MS);
 
 export function toMessage(
-  { title, description }: Contribution,
+  { title, description }: Pick<Contribution, "title" | "description">,
   fallback: string,
 ) {
   const message = title || fallback;
@@ -123,6 +133,7 @@ export async function insertRevision(
     .update(curriculum)
     .set({ currentRevisionId: inserted.id })
     .where(eq(curriculum.id, values.curriculumId));
+  return inserted.id;
 }
 
 export async function isMaintainer(db: Database, membership: Membership) {
@@ -253,4 +264,49 @@ export async function submitToCurriculum(
     message: toMessage(contribution, "Actualizada desde el constructor"),
   });
   return { ok: true, outcome: "revised", path: catalog.path };
+}
+
+export async function reviseProposal(
+  db: Database,
+  { target, proposalId, baseRevisionId, draft, contribution }: ProposalRevision,
+): Promise<ContributionResult> {
+  const [locked] = await db
+    .select({ title: proposal.title, description: proposal.description })
+    .from(proposal)
+    .where(
+      and(
+        eq(proposal.id, proposalId),
+        eq(proposal.curriculumId, target.id),
+        eq(proposal.authorId, contribution.authorId),
+        eq(proposal.status, "open"),
+      ),
+    )
+    .for("update");
+  if (!locked) refuse("Solo puedes actualizar tus propuestas abiertas.");
+  const { base } = await findRevisions(db, {
+    target,
+    baseRevisionId,
+    draft,
+    contribution,
+  });
+  const catalog = await findCatalogDetails(db, target.id);
+  const uploaded = toRevisionContent(
+    draft,
+    nameAfterCatalog(draft.curriculum, catalog.details),
+  );
+  if (uploaded.contentHash === base.contentHash) refuse(NO_CHANGES);
+  await db
+    .update(proposal)
+    .set({
+      baseRevisionId: base.id,
+      ...uploaded,
+      title: contribution.title || locked.title,
+      description: contribution.description || locked.description,
+      updatedAt: new Date(),
+    })
+    .where(eq(proposal.id, proposalId));
+  await db
+    .delete(proposalReview)
+    .where(eq(proposalReview.proposalId, proposalId));
+  return { ok: true, outcome: "updated", proposalId };
 }

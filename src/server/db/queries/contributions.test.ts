@@ -8,10 +8,7 @@ import {
   proposeChanges,
   publishCurriculum,
 } from "@/server/db/queries/contributions";
-import {
-  getOwnProposal,
-  listOwnProposals,
-} from "@/server/db/queries/proposals";
+import { getProposal, listOwnProposals } from "@/server/db/queries/proposals";
 import {
   curriculum,
   institution,
@@ -618,7 +615,7 @@ describe("proposeChanges", () => {
     ]);
   });
 
-  test("shows a proposal and its changes only to its author", async () => {
+  test("shows a proposal and its changes to everyone", async () => {
     const setup = await setUp();
     await publishDerecho(setup, setup.ana);
     const result = await editCurrent(
@@ -629,22 +626,14 @@ describe("proposeChanges", () => {
     if (!result.ok || result.outcome !== "proposed")
       throw new Error("Expected a proposal");
 
-    const own = await getOwnProposal(setup.db, {
-      proposalId: result.proposalId,
-      authorId: setup.bea,
-    });
+    const own = await getProposal(setup.db, result.proposalId, new Date());
 
     expect(own?.description).toBe("Según el plan de estudios oficial.");
     const names = (curriculum?: { courses: { name: string }[] }) =>
       curriculum?.courses.map(({ name }) => name);
     expect(names(own?.proposed)).toContain("Historia del Derecho");
     expect(names(own?.base)).not.toContain("Historia del Derecho");
-    expect(
-      await getOwnProposal(setup.db, {
-        proposalId: result.proposalId,
-        authorId: setup.ana,
-      }),
-    ).toBeNull();
+    expect(own?.merge).toEqual({ state: "mergeable" });
   });
 
   test("keeps the program and effective year of the curriculum", async () => {
