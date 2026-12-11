@@ -11,12 +11,21 @@ export async function findCurriculumSummary(
 ) {
   const found = await db.query.curriculum.findFirst({
     ...CURRICULUM_IN_CATALOG,
+    with: {
+      ...CURRICULUM_IN_CATALOG.with,
+      maintainers: {
+        columns: {},
+        with: { user: PERSON },
+        orderBy: { createdAt: "asc" },
+      },
+    },
     where: { id: curriculumId },
   });
   if (!found) return null;
   return {
     ...describeCurriculum(found),
     isArchived: found.status === "archived",
+    maintainers: found.maintainers.map(({ user }) => user),
   };
 }
 
