@@ -124,8 +124,15 @@ A field that both a proposal and the current revision changed since the proposal
 The approval of a proposal that no maintainer answered in time, when other users approve it and nobody objects.
 
 **Maintainer**:
-A user who approves or closes the proposals of a curriculum and changes it directly. Whoever publishes a curriculum is its first maintainer. Shown in the UI as "mantenedor".
+A user who approves or closes the proposals of a curriculum and changes it directly. Whoever publishes a curriculum is its first maintainer; a maintainer adds others, and can step down while another one remains. Shown in the UI as "mantenedor".
 _Avoid_: Owner, author, moderator
+
+**Invitable user**:
+A user with three approved proposals in a curriculum who does not maintain it, suggested to its maintainers. Inviting them adds them as maintainers at once.
+_Avoid_: Candidate, nominee
+
+**Inactive maintainer**:
+A maintainer with no activity in a curriculum for 60 days: no approved or closed proposal, comment or revision of theirs there, and not newly added. While a proposal of the curriculum is open, an admin can replace them with a user who has an approved proposal in it and asked for it. Shown in the UI as "inactivo".
 
 **Admin**:
 A Mi Malla operator who can approve proposals in any curriculum, assign maintainers, verify and archive curriculums, and correct, merge or discontinue institutions and programs (ADR 0008).

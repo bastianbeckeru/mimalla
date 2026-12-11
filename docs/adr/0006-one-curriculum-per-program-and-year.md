@@ -4,7 +4,11 @@ status: accepted
 
 # One curriculum per program and effective year, changed through proposals
 
-**Partly implemented: publishing, maintainers, proposals and their daily limits (#59); approving, closing and merging proposals, comments, approvals and objections, and community approval (#60). Adding, inviting and replacing maintainers are not implemented yet.**
+**Implemented: publishing, maintainers, proposals and their daily limits (#59); approving, closing and merging proposals, comments, approvals and objections, community approval, and adding, inviting and replacing maintainers (#60).** How the last three work:
+
+- A maintainer or an admin adds any user as a maintainer by username, and the maintainers tab suggests the users with three approved proposals in the curriculum. An invitation is that addition: it takes effect at once, without acceptance, and whoever does not want the role steps down. A maintainer can step down only while another one remains, so a curriculum always keeps at least one.
+- A maintainer is inactive when 60 days have passed since the latest of: becoming a maintainer, approving or closing a proposal of the curriculum, commenting on one, or authoring one of its revisions. No other activity is recorded.
+- A request to replace one is made outside the app, such as on Discord, by a user with an approved proposal in the curriculum. The admin enters that user, who takes the inactive maintainer's place, and the replacement is refused unless the maintainer is inactive and a proposal is open.
 
 A program has at most one curriculum per effective year in the catalog. Anyone signed in can publish a curriculum for a program and year that has none, and becomes its maintainer; for one that exists, every change is a proposal made in the builder, which a maintainer approves or closes, as with a pull request. We chose a single curriculum over competing public forks because forks split students of the same program across curriculums that drift apart, and a fix made in one never reaches the others. A personal copy is still the builder and its curriculum file.
 
