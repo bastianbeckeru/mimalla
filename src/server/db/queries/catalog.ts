@@ -179,7 +179,7 @@ export async function findCurriculumId(
   return found?.id ?? null;
 }
 
-export async function getCurriculumFile(
+export async function getCurrentRevisionFile(
   db: Database,
   { institutionAcronym, programSlug, effectiveYear }: CurriculumParams,
 ) {
@@ -193,20 +193,39 @@ export async function getCurriculumFile(
         institution: { slug: institutionAcronym },
       },
     },
-    with: { currentRevision: { columns: { content: true } } },
+    with: {
+      currentRevision: { columns: { id: true, content: true } },
+      revisions: {
+        columns: { id: true },
+        where: { parentRevisionId: { isNull: true } },
+        orderBy: { createdAt: "asc" },
+        limit: 1,
+      },
+    },
   });
-  return found?.currentRevision
-    ? JSON.stringify(found.currentRevision.content)
-    : null;
+  if (!found?.currentRevision) return null;
+  return {
+    revisionId: found.currentRevision.id,
+    firstRevisionId: found.revisions[0]?.id ?? found.currentRevision.id,
+    file: JSON.stringify(found.currentRevision.content),
+  };
+}
+
+export async function getRevisionFile(db: Database, revisionId: string) {
+  const found = await db.query.revision.findFirst({
+    columns: { content: true },
+    where: { id: revisionId },
+  });
+  return found ? JSON.stringify(found.content) : null;
 }
 
 export async function getCurriculum(
   db: Database,
   params: CurriculumParams,
 ): Promise<Curriculum | null> {
-  const file = await getCurriculumFile(db, params);
-  if (file === null) return null;
-  const result = importFile(file);
+  const current = await getCurrentRevisionFile(db, params);
+  if (current === null) return null;
+  const result = importFile(current.file);
   if (!result.ok)
     throw new Error(
       `The current revision of ${params.institutionAcronym}/${params.programSlug}/${params.effectiveYear} is invalid: ${result.reason}`,

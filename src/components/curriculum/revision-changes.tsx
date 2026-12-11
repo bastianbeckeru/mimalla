@@ -34,7 +34,7 @@ const KIND_BADGE_CLASSES: Record<ChangeKind, string> = {
   changed: "bg-warning/15 text-warning",
 };
 
-const COURSE_FIELD_LABELS: Record<FieldOf<Course>, string> = {
+export const COURSE_FIELD_LABELS: Record<FieldOf<Course>, string> = {
   name: "Nombre",
   code: "Código",
   credits: "Créditos",
@@ -69,7 +69,7 @@ function listNames(ids: string[], curriculum: Curriculum) {
     : ids.map((id) => nameOf(curriculum, id) ?? id).join(", ");
 }
 
-function formatCourseField(
+export function formatCourseField(
   field: FieldOf<Course>,
   course: Course,
   curriculum: Curriculum,

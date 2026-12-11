@@ -71,7 +71,11 @@ export default function BackupSettings({
         <ImportTrajectoryDialog
           open={isImporting}
           onOpenChange={setIsImporting}
-          target={{ curriculumPath: trajectory.curriculumPath, curriculum }}
+          target={{
+            curriculumPath: trajectory.curriculumPath,
+            revisionId: trajectory.revisionId,
+            curriculum,
+          }}
           current={trajectory.enrollments}
           onImport={({ entry, gradingScale, enrollments }) =>
             onImport({ entry, gradingScale, enrollments })

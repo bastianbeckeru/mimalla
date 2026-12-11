@@ -26,11 +26,8 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useImportTrajectory } from "@/hooks/use-import-trajectory";
 import { useTrajectoryStore } from "@/stores/trajectory";
-import type {
-  CatalogInstitution,
-  CatalogProgram,
-  Curriculum,
-} from "@/types/curriculum";
+import type { CatalogInstitution, CatalogProgram } from "@/types/curriculum";
+import type { BaseCurriculum } from "@/types/trajectory";
 import { getProgramPath } from "@/utils/curriculum";
 import { ENTRY_TERMS } from "@/utils/period-key";
 import { PROGRAM_PARAM } from "@/utils/routes";
@@ -59,8 +56,8 @@ export default function NewTrajectoryFlow({
 }: {
   catalog: CatalogInstitution[];
   requested: RequestedProgram | null;
-  onImport: (curriculumPath: string, curriculum: Curriculum) => void;
-  onLoadFile: (curriculumPath: string, curriculum: Curriculum) => void;
+  onImport: (base: BaseCurriculum) => void;
+  onLoadFile: (base: BaseCurriculum) => void;
 }) {
   const [institution, setInstitution] = useState(
     requested?.institution ?? (catalog.length === 1 ? catalog[0] : undefined),
@@ -168,7 +165,7 @@ function ProgramStep({
   catalog: CatalogInstitution[];
   institution: CatalogInstitution | undefined;
   onInstitutionChange: (institution: CatalogInstitution | undefined) => void;
-  onLoadFile: (curriculumPath: string, curriculum: Curriculum) => void;
+  onLoadFile: (base: BaseCurriculum) => void;
 }) {
   const addImportedTrajectory = useTrajectoryStore(
     (state) => state.addImportedTrajectory,
@@ -273,7 +270,11 @@ function ProgramStep({
           track("trajectory_created_from_file", {
             program: getProgramPath(imported.curriculumPath),
           });
-          onLoadFile(imported.curriculumPath, curriculum);
+          onLoadFile({
+            curriculumPath: imported.curriculumPath,
+            revisionId: imported.revisionId,
+            curriculum,
+          });
         }}
       />
     </Step>
@@ -285,7 +286,7 @@ function EntryStep({
   onImport,
 }: {
   program: CatalogProgram;
-  onImport: (curriculumPath: string, curriculum: Curriculum) => void;
+  onImport: (base: BaseCurriculum) => void;
 }) {
   const { importTrajectory, isImporting } = useImportTrajectory();
   const [year, setYear] = useState<string | null>(null);
@@ -301,7 +302,7 @@ function EntryStep({
     if (!imported) return;
 
     track("trajectory_created", { program: program.path });
-    onImport(imported.curriculumPath, imported.curriculum);
+    onImport(imported);
   }
 
   return (
