@@ -23,6 +23,7 @@ export type CurriculumSource = {
   curriculumId: string;
   revisionId: string;
   path: string;
+  proposalId?: string;
 };
 
 export type CatalogRevision = CurriculumSource & { file: string };

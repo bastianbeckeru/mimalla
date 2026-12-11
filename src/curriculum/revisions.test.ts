@@ -198,12 +198,32 @@ describe("mergeCurriculums", () => {
       course.credits = 8;
     });
 
-    expect(mergeCurriculums({ base, ours, theirs })).toEqual({
+    expect(mergeCurriculums({ base, ours, theirs })).toMatchObject({
       ok: false,
       reason: "conflicts",
       conflicts: [
         { kind: "course", id: nth(base.courses, 0).id, field: "name" },
       ],
+    });
+  });
+
+  test("keeps our side of each conflict in the curriculum it offers to resolve them", () => {
+    const ours = editCourse(base, 0, (course) => {
+      course.name = "Cálculo I";
+    });
+    const theirs = editCourse(base, 0, (course) => {
+      course.name = "Cálculo Diferencial";
+      course.credits = 8;
+    });
+
+    const result = mergeCurriculums({ base, ours, theirs });
+
+    if (result.ok || result.reason !== "conflicts")
+      throw new Error(JSON.stringify(result));
+    expect(nth(result.oursOnConflict.courses, 0)).toEqual({
+      ...nth(base.courses, 0),
+      name: "Cálculo I",
+      credits: 8,
     });
   });
 
@@ -283,7 +303,7 @@ describe("mergeCurriculums", () => {
       course.credits = 8;
     });
 
-    expect(mergeCurriculums({ base, ours, theirs })).toEqual({
+    expect(mergeCurriculums({ base, ours, theirs })).toMatchObject({
       ok: false,
       reason: "conflicts",
       conflicts: [
@@ -296,7 +316,7 @@ describe("mergeCurriculums", () => {
     const ours = { ...base, versionName: "v2" };
     const theirs = { ...base, versionName: "v3" };
 
-    expect(mergeCurriculums({ base, ours, theirs })).toEqual({
+    expect(mergeCurriculums({ base, ours, theirs })).toMatchObject({
       ok: false,
       reason: "conflicts",
       conflicts: [{ kind: "curriculum", field: "versionName" }],

@@ -1,9 +1,13 @@
 import type { z } from "zod";
-import type { PROPOSAL_STATUSES } from "@/server/db/schema/collaboration";
+import type {
+  PROPOSAL_STATUSES,
+  REVIEW_VERDICTS,
+} from "@/server/db/schema/collaboration";
 import type {
   newInstitutionSchema,
   newProgramSchema,
   proposalSchema,
+  proposalUpdateSchema,
   publishSchema,
 } from "@/utils/contribution-requests";
 
@@ -15,6 +19,8 @@ export type PublishRequest = z.infer<typeof publishSchema>;
 
 export type ProposalRequest = z.infer<typeof proposalSchema>;
 
+export type ProposalUpdateRequest = z.infer<typeof proposalUpdateSchema>;
+
 export type InstitutionChoice = PublishRequest["institution"];
 
 export type ProgramChoice = PublishRequest["program"];
@@ -23,7 +29,7 @@ export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 
 export type ContributionResult =
   | { ok: true; outcome: "published" | "revised"; path: string }
-  | { ok: true; outcome: "proposed"; proposalId: string }
+  | { ok: true; outcome: "proposed" | "updated"; proposalId: string }
   | { ok: false; reason: string };
 
 export type InstitutionOption = {
@@ -45,3 +51,5 @@ export type ContributionTarget = {
   file: string;
   isMaintainer: boolean;
 };
+
+export type Verdict = (typeof REVIEW_VERDICTS)[number];

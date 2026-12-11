@@ -12,6 +12,7 @@ import {
   insertRevision,
   lockCurriculum,
   nameAfterCatalog,
+  reviseProposal,
   submitToCurriculum,
   toMessage,
   toRevisionContent,
@@ -34,6 +35,11 @@ type Publication = Contribution & {
 
 type ProposedChange = Contribution & {
   curriculumId: string;
+  baseRevisionId: string;
+};
+
+type ProposalUpdate = Contribution & {
+  proposalId: string;
   baseRevisionId: string;
 };
 
@@ -191,6 +197,35 @@ export async function proposeChanges(
       contribution: change,
     });
     await recordLicense(tx, change.authorId);
+    return result;
+  });
+}
+
+export async function updateProposal(
+  db: Database,
+  update: ProposalUpdate,
+): Promise<ContributionResult> {
+  return runContribution(db, async (tx) => {
+    const draft = readDraft(update.file);
+    await lockContributor(tx, update);
+    const found = await tx.query.proposal.findFirst({
+      columns: { curriculumId: true },
+      where: { id: update.proposalId },
+    });
+    if (!found) refuse("Esta propuesta no existe.");
+    const target = await lockCurriculum(
+      tx,
+      eq(curriculum.id, found.curriculumId),
+    );
+    if (!target) throw new Error(`Curriculum ${found.curriculumId} vanished`);
+    const result = await reviseProposal(tx, {
+      target,
+      proposalId: update.proposalId,
+      baseRevisionId: update.baseRevisionId,
+      draft,
+      contribution: update,
+    });
+    await recordLicense(tx, update.authorId);
     return result;
   });
 }

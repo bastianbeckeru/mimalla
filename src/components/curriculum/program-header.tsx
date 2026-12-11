@@ -1,5 +1,12 @@
 import { cn } from "cn";
-import { Award, Clock, GraduationCap, PencilLine, Sun } from "lucide-react";
+import {
+  Award,
+  Clock,
+  GitPullRequestArrow,
+  GraduationCap,
+  PencilLine,
+  Sun,
+} from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import ImportCurriculumButton from "@/components/curriculum/import-button";
@@ -118,6 +125,14 @@ export default function ProgramHeader({
           effectiveYears={program.effectiveYears}
           effectiveYear={curriculum.effectiveYear ?? 0}
         />
+        <Button
+          variant="ghost"
+          nativeButton={false}
+          render={<Link href={`/curriculums/${curriculumId}/proposals`} />}
+        >
+          <GitPullRequestArrow data-icon="inline-start" />
+          Propuestas
+        </Button>
         <Button
           variant="outline"
           className="max-md:hidden"

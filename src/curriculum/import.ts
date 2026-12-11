@@ -420,9 +420,13 @@ export function importFile(text: string): ImportResult {
   }
 }
 
-export function readRevisionContent(content: unknown): Curriculum {
+export function readRevisionDraft(content: unknown) {
   const imported = importFile(JSON.stringify(content));
   if (!imported.ok)
     throw new Error(`A stored curriculum is invalid: ${imported.reason}`);
-  return imported.draft.curriculum;
+  return imported.draft;
+}
+
+export function readRevisionContent(content: unknown): Curriculum {
+  return readRevisionDraft(content).curriculum;
 }

@@ -15,7 +15,7 @@
     "lint": "biome check .",
     "lint:write": "biome check --write .",
     "typecheck": "bun --check",
-    "test": "bun test",
+    "test": "bun test --isolate",
     "verify": "bun run lint && bun run typecheck && bun run test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
