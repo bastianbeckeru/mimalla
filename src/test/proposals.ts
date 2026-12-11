@@ -55,7 +55,6 @@ export async function insertUser(
   return inserted.id;
 }
 
-/** A catalog with one curriculum, published by its maintainer. */
 export async function setUpCurriculum() {
   const db = await createTestDatabase();
   await seedCatalog(db, [

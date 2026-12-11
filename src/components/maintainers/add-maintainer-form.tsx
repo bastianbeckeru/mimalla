@@ -4,9 +4,9 @@ import { UserPlus } from "lucide-react";
 import { useState } from "react";
 import { add } from "@/app/(marketing)/curriculums/[curriculumId]/maintainers/actions";
 import Avatar from "@/components/account/avatar";
-import { useProposalAction } from "@/components/proposals/use-proposal-action";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useCollaborationAction } from "@/hooks/use-collaboration-action";
 
 type Person = { id: string; username: string; image: string | null };
 
@@ -18,7 +18,7 @@ export default function AddMaintainerForm({
   invitable: Person[];
 }) {
   const [username, setUsername] = useState("");
-  const { run, isPending } = useProposalAction();
+  const { run, isPending } = useCollaborationAction();
 
   return (
     <div className="flex flex-col gap-3">

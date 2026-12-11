@@ -53,3 +53,5 @@ export type ContributionTarget = {
 };
 
 export type Verdict = (typeof REVIEW_VERDICTS)[number];
+
+export type ActionResult = { ok: true } | { ok: false; reason: string };

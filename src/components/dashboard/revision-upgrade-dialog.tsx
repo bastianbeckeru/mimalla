@@ -104,20 +104,18 @@ export default function RevisionUpgradeDialog({
     >
       <AdaptiveDialogContent className="sm:max-w-lg">
         <AdaptiveDialogHeader>
-          <AdaptiveDialogTitle>
-            La malla de tu carrera cambió
-          </AdaptiveDialogTitle>
+          <AdaptiveDialogTitle>Tu malla curricular cambió</AdaptiveDialogTitle>
           <AdaptiveDialogDescription>
-            Hay una nueva revisión de la malla de {newer.curriculum.programName}
-            . Revisa cómo cambia tu malla antes de actualizarla. Tus cursos
-            mantienen su periodo, estado y notas.
+            Hay una nueva revisión de la malla curricular de{" "}
+            {newer.curriculum.programName}. Revisa cómo cambia tu malla antes de
+            actualizarla. Tus cursos mantienen su periodo, estado y notas.
           </AdaptiveDialogDescription>
         </AdaptiveDialogHeader>
         <AdaptiveDialogBody className="max-h-[60vh] space-y-4 overflow-y-auto">
           {addedCourses.length > 0 && (
             <Section
               title="Cursos nuevos"
-              description="Aparecerán pendientes en su semestre."
+              description="Aparecerán pendientes en el período que les corresponde."
             >
               {addedCourses.map((course) => (
                 <li key={course.id} className="px-3 py-2">

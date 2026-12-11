@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { replace } from "@/app/(marketing)/curriculums/[curriculumId]/maintainers/actions";
-import { useProposalAction } from "@/components/proposals/use-proposal-action";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useCollaborationAction } from "@/hooks/use-collaboration-action";
 
 export default function ReplaceDialog({
   curriculumId,
@@ -25,7 +25,7 @@ export default function ReplaceDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [username, setUsername] = useState("");
-  const { run, isPending } = useProposalAction();
+  const { run, isPending } = useCollaborationAction();
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

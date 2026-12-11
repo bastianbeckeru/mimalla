@@ -1,9 +1,10 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
-import type { z } from "zod";
+import { z } from "zod";
 import { auth } from "@/server/auth";
+import type { ActionResult } from "@/types/contributions";
 
-type ActionResult = { ok: true } | { ok: false; reason: string };
+export const entityIdSchema = z.string().min(1).max(64);
 
 export async function asSignedIn<T>(
   schema: z.ZodType<T>,
