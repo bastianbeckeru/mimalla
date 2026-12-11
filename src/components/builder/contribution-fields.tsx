@@ -28,19 +28,29 @@ export const EMPTY_MESSAGE: ContributionMessage = {
 export function ProposalFields({
   message,
   onChange,
+  keepsTitle = false,
 }: {
   message: ContributionMessage;
   onChange: (message: ContributionMessage) => void;
+  keepsTitle?: boolean;
 }) {
   return (
     <>
       <Field className="gap-2">
-        <FieldLabel htmlFor="contribution-title">Título</FieldLabel>
+        {keepsTitle ? (
+          <OptionalLabel htmlFor="contribution-title">Título</OptionalLabel>
+        ) : (
+          <FieldLabel htmlFor="contribution-title">Título</FieldLabel>
+        )}
         <Input
           id="contribution-title"
-          placeholder="Ej. Corrige los créditos de Cálculo I"
+          placeholder={
+            keepsTitle
+              ? "Déjalo vacío para mantener el título actual"
+              : "Ej. Corrige los créditos de Cálculo I"
+          }
           maxLength={120}
-          required
+          required={!keepsTitle}
           value={message.title}
           onChange={(event) =>
             onChange({ ...message, title: event.target.value })
@@ -107,6 +117,7 @@ const SUCCESS_TITLES = {
   published: "Publicaste la malla",
   revised: "Publicaste tus cambios",
   proposed: "Enviaste tu propuesta",
+  updated: "Actualizaste tu propuesta",
 };
 
 export function useSubmitContribution() {
@@ -131,7 +142,7 @@ export function useSubmitContribution() {
       }
       toast.add({ type: "success", title: SUCCESS_TITLES[result.outcome] });
       router.push(
-        result.outcome === "proposed"
+        "proposalId" in result
           ? `/proposals/${result.proposalId}`
           : `/${result.path}`,
       );

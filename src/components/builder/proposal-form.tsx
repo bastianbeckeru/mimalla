@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { proposeFromBuilder } from "@/app/builder/actions";
+import { proposeFromBuilder, updateFromBuilder } from "@/app/builder/actions";
 import {
   type ContributionMessage,
   EMPTY_MESSAGE,
@@ -29,10 +29,12 @@ export default function ProposalForm({
   const [message, setMessage] = useState<ContributionMessage>(EMPTY_MESSAGE);
   const { submit, isPending, error } = useSubmitContribution();
   const target = useContributionTarget(source.curriculumId);
-  const isProposal = target?.isMaintainer === false;
+  const { proposalId } = source;
+  const isUpdate = proposalId !== undefined;
+  const isProposal = isUpdate || target?.isMaintainer === false;
   const isComplete =
     Boolean(target) &&
-    (!isProposal || message.title.trim() !== "") &&
+    (!isProposal || isUpdate || message.title.trim() !== "") &&
     (!needsLicense || message.acceptLicense);
 
   return (
@@ -40,21 +42,28 @@ export default function ProposalForm({
       className="flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
-        submit(
-          {
-            ...message,
-            file: exportFile(draft),
-            curriculumId: source.curriculumId,
-            baseRevisionId: source.revisionId,
-          },
-          proposeFromBuilder,
-        );
+        const contribution = {
+          ...message,
+          file: exportFile(draft),
+          baseRevisionId: source.revisionId,
+        };
+        if (isUpdate)
+          submit({ ...contribution, proposalId }, updateFromBuilder);
+        else
+          submit(
+            { ...contribution, curriculumId: source.curriculumId },
+            proposeFromBuilder,
+          );
       }}
     >
       <FieldGroup className="gap-4">
-        <ContributionReview draft={draft} target={target} />
+        <ContributionReview draft={draft} target={target} isUpdate={isUpdate} />
         {isProposal && (
-          <ProposalFields message={message} onChange={setMessage} />
+          <ProposalFields
+            message={message}
+            onChange={setMessage}
+            keepsTitle={isUpdate}
+          />
         )}
         {needsLicense && (
           <LicenseField message={message} onChange={setMessage} />
@@ -68,9 +77,11 @@ export default function ProposalForm({
         <Button type="submit" disabled={!isComplete || isPending}>
           {isPending
             ? "Enviando…"
-            : isProposal
-              ? "Enviar propuesta"
-              : "Publicar cambios"}
+            : isUpdate
+              ? "Actualizar propuesta"
+              : isProposal
+                ? "Enviar propuesta"
+                : "Publicar cambios"}
         </Button>
       </DialogFooter>
     </form>

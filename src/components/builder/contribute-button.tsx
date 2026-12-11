@@ -52,12 +52,20 @@ export default function ContributeButton({
         }
       >
         <Send />
-        {saved.source ? "Proponer cambios" : "Publicar"}
+        {saved.source?.proposalId
+          ? "Actualizar propuesta"
+          : saved.source
+            ? "Proponer cambios"
+            : "Publicar"}
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {saved.source ? "Proponer cambios" : "Publicar en el catálogo"}
+            {saved.source?.proposalId
+              ? "Actualizar propuesta"
+              : saved.source
+                ? "Proponer cambios"
+                : "Publicar en el catálogo"}
           </DialogTitle>
           <DialogDescription>
             {saved.source

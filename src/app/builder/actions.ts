@@ -9,15 +9,21 @@ import { db } from "@/server/db/client";
 import {
   proposeChanges,
   publishCurriculum,
+  updateProposal,
 } from "@/server/db/queries/contributions";
 import { isMaintainer } from "@/server/db/queries/submissions";
 import type {
   ContributionResult,
   ContributionTarget,
   ProposalRequest,
+  ProposalUpdateRequest,
   PublishRequest,
 } from "@/types/contributions";
-import { proposalSchema, publishSchema } from "@/utils/contribution-requests";
+import {
+  proposalSchema,
+  proposalUpdateSchema,
+  publishSchema,
+} from "@/utils/contribution-requests";
 
 async function refreshSessionCookie(requestHeaders: Headers) {
   await auth.api.getSession({
@@ -43,7 +49,7 @@ async function contribute<T>(
     };
 
   const result = await save(session.user.id, parsed.data);
-  if (result.ok && result.outcome !== "proposed") updateTag(CATALOG_TAG);
+  if (result.ok && !("proposalId" in result)) updateTag(CATALOG_TAG);
   if (result.ok && !session.user.contentLicenseAcceptedAt)
     await refreshSessionCookie(requestHeaders);
   return result;
@@ -58,6 +64,12 @@ export async function publishFromBuilder(request: PublishRequest) {
 export async function proposeFromBuilder(request: ProposalRequest) {
   return contribute(proposalSchema, request, (authorId, data) =>
     proposeChanges(db, { ...data, authorId }),
+  );
+}
+
+export async function updateFromBuilder(request: ProposalUpdateRequest) {
+  return contribute(proposalUpdateSchema, request, (authorId, data) =>
+    updateProposal(db, { ...data, authorId }),
   );
 }
 

@@ -17,12 +17,22 @@ function keepsCatalogValues(uploaded: Curriculum, published: Curriculum) {
   );
 }
 
+function describeOutcome(target: ContributionTarget, isUpdate: boolean) {
+  if (isUpdate)
+    return "Tu propuesta se reemplaza por esta versión, y las aprobaciones y objeciones que tenía se borran.";
+  return target.isMaintainer
+    ? "Mantienes esta malla, así que tus cambios se publican de inmediato como una nueva revisión."
+    : "Lo que envíes será una propuesta de cambios para quienes mantienen esta malla.";
+}
+
 export default function ContributionReview({
   draft,
   target,
+  isUpdate = false,
 }: {
   draft: Draft;
   target: ContributionTarget | null | undefined;
+  isUpdate?: boolean;
 }) {
   if (target === undefined)
     return <Loader2 className="text-muted-foreground size-5 animate-spin" />;
@@ -45,9 +55,7 @@ export default function ContributionReview({
   return (
     <div className="flex flex-col gap-3">
       <p className="bg-muted rounded-lg px-3 py-2.5 text-sm">
-        {target.isMaintainer
-          ? "Mantienes esta malla, así que tus cambios se publican de inmediato como una nueva revisión."
-          : "Lo que envíes será una propuesta de cambios para quienes mantienen esta malla."}
+        {describeOutcome(target, isUpdate)}
       </p>
       {keepsCatalogValues(draft.curriculum, published) && (
         <p className="text-muted-foreground text-sm">

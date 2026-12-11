@@ -180,7 +180,9 @@ export const useBuilderStore = create<BuilderState & BuilderActions>()(
         add: (draft) => add(draft),
         open: (source, draft) => {
           const opened = get().curricula.find(
-            (saved) => saved.source?.revisionId === source.revisionId,
+            (saved) =>
+              saved.source?.revisionId === source.revisionId &&
+              saved.source.proposalId === source.proposalId,
           );
           if (opened) set(activate(get().curricula, opened.id));
           else add(draft, source);

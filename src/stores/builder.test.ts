@@ -104,3 +104,25 @@ describe("open", () => {
     expect(curricula).toHaveLength(2);
   });
 });
+
+describe("open", () => {
+  const source = {
+    curriculumId: "cur_derecho1",
+    revisionId: "rev_current1",
+    path: "udp/derecho/2023",
+  };
+
+  test("keeps updating a proposal apart from editing the same revision", () => {
+    useBuilderStore.setState({ curricula: [], activeId: null });
+    const { open } = useBuilderStore.getState();
+
+    open(source, createDraft("semester"));
+    open({ ...source, proposalId: "prp_update01" }, createDraft("semester"));
+    open({ ...source, proposalId: "prp_update01" }, createDraft("semester"));
+
+    const sources = useBuilderStore
+      .getState()
+      .curricula.map((saved) => saved.source?.proposalId ?? null);
+    expect(sources).toEqual(["prp_update01", null]);
+  });
+});
