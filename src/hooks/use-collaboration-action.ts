@@ -2,10 +2,9 @@
 
 import { useTransition } from "react";
 import { toast } from "@/components/ui/toast";
+import type { ActionResult } from "@/types/contributions";
 
-type ActionResult = { ok: true } | { ok: false; reason: string };
-
-export function useProposalAction() {
+export function useCollaborationAction() {
   const [isPending, startTransition] = useTransition();
 
   function run(action: () => Promise<ActionResult>, onDone?: () => void) {
@@ -14,7 +13,7 @@ export function useProposalAction() {
       if (!result.ok) {
         toast.add({
           type: "error",
-          title: "No pudimos guardar tu respuesta",
+          title: "No pudimos guardar el cambio",
           description: result.reason,
         });
         return;

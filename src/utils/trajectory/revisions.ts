@@ -19,7 +19,7 @@ type StructuralField = (typeof STRUCTURAL_FIELDS)[number];
 const isStructural = (field: FieldOf<Course>): field is StructuralField =>
   (STRUCTURAL_FIELDS as readonly FieldOf<Course>[]).includes(field);
 
-export type StructuralChange = Omit<ItemChange<Course>, "fields"> & {
+type StructuralChange = Omit<ItemChange<Course>, "fields"> & {
   fields: StructuralField[];
 };
 

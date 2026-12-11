@@ -6,7 +6,6 @@ import {
   approve,
   close,
 } from "@/app/(marketing)/proposals/[proposalId]/actions";
-import { useProposalAction } from "@/components/proposals/use-proposal-action";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,6 +18,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useCollaborationAction } from "@/hooks/use-collaboration-action";
 
 export default function ProposalActions({
   proposalId,
@@ -33,7 +33,7 @@ export default function ProposalActions({
   canUpdate: boolean;
   isMergeable: boolean;
 }) {
-  const { run, isPending } = useProposalAction();
+  const { run, isPending } = useCollaborationAction();
 
   return (
     <div className="flex flex-wrap items-center gap-2">

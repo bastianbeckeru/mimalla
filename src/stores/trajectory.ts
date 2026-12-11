@@ -38,9 +38,6 @@ type TrajectoryActions = {
 type ImportedTrajectory = Pick<Trajectory, "curriculumPath" | "revisionId"> &
   ImportedContent;
 
-// Before version 4, trajectories had no grading scale, before version 5
-// enrollments referenced courses by the number the curriculum file gave them,
-// and before version 6 trajectories had no revision.
 type PersistedTrajectory = Omit<
   Trajectory,
   "gradingScale" | "enrollments" | "revisionId"

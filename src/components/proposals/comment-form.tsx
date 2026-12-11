@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { comment } from "@/app/(marketing)/proposals/[proposalId]/actions";
-import { useProposalAction } from "@/components/proposals/use-proposal-action";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useCollaborationAction } from "@/hooks/use-collaboration-action";
 
 export default function CommentForm({ proposalId }: { proposalId: string }) {
   const [body, setBody] = useState("");
-  const { run, isPending } = useProposalAction();
+  const { run, isPending } = useCollaborationAction();
 
   return (
     <form

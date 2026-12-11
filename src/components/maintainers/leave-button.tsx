@@ -1,7 +1,6 @@
 "use client";
 
 import { leave } from "@/app/(marketing)/curriculums/[curriculumId]/maintainers/actions";
-import { useProposalAction } from "@/components/proposals/use-proposal-action";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,13 +13,14 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useCollaborationAction } from "@/hooks/use-collaboration-action";
 
 export default function LeaveButton({
   curriculumId,
 }: {
   curriculumId: string;
 }) {
-  const { run, isPending } = useProposalAction();
+  const { run, isPending } = useCollaborationAction();
 
   return (
     <AlertDialog>

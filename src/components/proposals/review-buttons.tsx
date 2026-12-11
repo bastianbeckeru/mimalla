@@ -2,8 +2,8 @@
 
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { review } from "@/app/(marketing)/proposals/[proposalId]/actions";
-import { useProposalAction } from "@/components/proposals/use-proposal-action";
 import { Button } from "@/components/ui/button";
+import { useCollaborationAction } from "@/hooks/use-collaboration-action";
 import type { Verdict } from "@/types/contributions";
 
 const VERDICTS: { verdict: Verdict; label: string; icon: typeof ThumbsUp }[] = [
@@ -18,7 +18,7 @@ export default function ReviewButtons({
   proposalId: string;
   verdict: Verdict | null;
 }) {
-  const { run, isPending } = useProposalAction();
+  const { run, isPending } = useCollaborationAction();
 
   return (
     <div className="flex items-center gap-2">

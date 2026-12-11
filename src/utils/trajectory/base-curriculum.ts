@@ -17,7 +17,7 @@ export type NewerRevision = {
   upgrade: RevisionUpgrade;
 };
 
-export type LoadedBase = {
+type LoadedBase = {
   revisionId: string;
   curriculum: Curriculum;
   newer: NewerRevision | null;

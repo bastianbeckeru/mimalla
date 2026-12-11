@@ -4,7 +4,7 @@ export function refuse(reason: string): never {
   throw new Refusal(reason);
 }
 
-export type Refused = { ok: false; reason: string };
+type Refused = { ok: false; reason: string };
 
 export async function unlessRefused<T>(
   work: () => Promise<T>,

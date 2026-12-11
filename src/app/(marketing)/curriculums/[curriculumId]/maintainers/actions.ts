@@ -9,9 +9,7 @@ import {
   replaceMaintainer,
   stopMaintaining,
 } from "@/server/db/queries/maintainers";
-import { asSignedIn } from "@/server/signed-in-action";
-
-const idSchema = z.string().min(1).max(64);
+import { asSignedIn, entityIdSchema } from "@/server/signed-in-action";
 
 const usernameSchema = z
   .string()
@@ -32,7 +30,7 @@ function refreshCatalogIf<T extends { ok: boolean }>(result: T) {
 
 export async function add(curriculumId: string, username: string) {
   return asSignedIn(
-    z.object({ curriculumId: idSchema, username: usernameSchema }),
+    z.object({ curriculumId: entityIdSchema, username: usernameSchema }),
     { curriculumId, username },
     async (actorId, data) =>
       refreshCatalogIf(await addMaintainer(db, { ...data, actorId })),
@@ -40,7 +38,7 @@ export async function add(curriculumId: string, username: string) {
 }
 
 export async function leave(curriculumId: string) {
-  return asSignedIn(idSchema, curriculumId, async (userId, id) =>
+  return asSignedIn(entityIdSchema, curriculumId, async (userId, id) =>
     refreshCatalogIf(await stopMaintaining(db, { curriculumId: id, userId })),
   );
 }
@@ -52,8 +50,8 @@ export async function replace(
 ) {
   return asSignedIn(
     z.object({
-      curriculumId: idSchema,
-      maintainerId: idSchema,
+      curriculumId: entityIdSchema,
+      maintainerId: entityIdSchema,
       username: usernameSchema,
     }),
     { curriculumId, maintainerId, username },
