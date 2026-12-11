@@ -43,6 +43,7 @@ describe("migrateTrajectoryState", () => {
           id: "t1",
           curriculumPath: "udp/psicologia/2020",
           entry: { year: 2024, term: 1 },
+          revisionId: null,
           gradingScale: DEFAULT_GRADING_SCALE,
           enrollments: [
             {
@@ -165,6 +166,7 @@ describe("migrateTrajectoryState", () => {
       {
         id: "t1",
         curriculumPath: "udp/derecho/2023",
+        revisionId: null,
         entry: { year: 2024, term: 1 },
         gradingScale: DEFAULT_GRADING_SCALE,
         enrollments: [
@@ -194,7 +196,9 @@ describe("migrateTrajectoryState", () => {
         { trajectories: [trajectory], activeTrajectoryId: "t1" },
         2,
       ).trajectories,
-    ).toEqual([{ ...trajectory, gradingScale: DEFAULT_GRADING_SCALE }]);
+    ).toEqual([
+      { ...trajectory, gradingScale: DEFAULT_GRADING_SCALE, revisionId: null },
+    ]);
   });
 
   test("gives a version 3 trajectory the default grading scale", () => {
@@ -210,7 +214,9 @@ describe("migrateTrajectoryState", () => {
         { trajectories: [trajectory], activeTrajectoryId: "t1" },
         3,
       ).trajectories,
-    ).toEqual([{ ...trajectory, gradingScale: DEFAULT_GRADING_SCALE }]);
+    ).toEqual([
+      { ...trajectory, gradingScale: DEFAULT_GRADING_SCALE, revisionId: null },
+    ]);
   });
 
   test("keeps the grading scale of a version 4 trajectory", () => {
@@ -227,7 +233,7 @@ describe("migrateTrajectoryState", () => {
         { trajectories: [trajectory], activeTrajectoryId: "t1" },
         4,
       ).trajectories,
-    ).toEqual([trajectory]);
+    ).toEqual([{ ...trajectory, revisionId: null }]);
   });
 
   test("gives the enrollments of a version 4 trajectory the stable ids of its courses", () => {
@@ -276,8 +282,8 @@ describe("migrateTrajectoryState", () => {
     ]);
   });
 
-  test("keeps the enrollments of a version 5 trajectory", () => {
-    const trajectory: Trajectory = {
+  test("keeps the enrollments of a version 5 trajectory and matches it to the first revision of its curriculum", () => {
+    const trajectory: Omit<Trajectory, "revisionId"> = {
       id: "t1",
       curriculumPath: "udp/derecho/2023",
       entry: { year: 2024, term: 1 },
@@ -298,6 +304,24 @@ describe("migrateTrajectoryState", () => {
       migrateTrajectoryState(
         { trajectories: [trajectory], activeTrajectoryId: "t1" },
         5,
+      ).trajectories,
+    ).toEqual([{ ...trajectory, revisionId: null }]);
+  });
+
+  test("keeps the revision of a version 6 trajectory", () => {
+    const trajectory: Trajectory = {
+      id: "t1",
+      curriculumPath: "udp/derecho/2023",
+      revisionId: "rev_0123456789abcdef",
+      entry: { year: 2024, term: 1 },
+      gradingScale: DEFAULT_GRADING_SCALE,
+      enrollments: [],
+    };
+
+    expect(
+      migrateTrajectoryState(
+        { trajectories: [trajectory], activeTrajectoryId: "t1" },
+        6,
       ).trajectories,
     ).toEqual([trajectory]);
   });

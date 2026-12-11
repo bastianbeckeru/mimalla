@@ -4,8 +4,9 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import legacyCourseIds from "@/stores/legacy-course-ids.json";
 import { LEGACY_CURRICULUMS } from "@/stores/legacy-curriculums";
-import type { CourseId, Curriculum } from "@/types/curriculum";
+import type { CourseId } from "@/types/curriculum";
 import type {
+  BaseCurriculum,
   Enrollment,
   Entry,
   ImportedContent,
@@ -22,23 +23,29 @@ type TrajectoryState = {
 };
 
 type TrajectoryActions = {
-  addTrajectory: (trajectory: {
-    curriculumPath: string;
-    entry: Entry;
-    curriculum: Curriculum;
-  }) => void;
+  addTrajectory: (trajectory: BaseCurriculum & { entry: Entry }) => void;
   addImportedTrajectory: (trajectory: ImportedTrajectory) => void;
   replaceActiveTrajectory: (content: ImportedContent) => void;
   removeActiveTrajectory: () => void;
   updateActiveTrajectory: (content: TrajectoryContent) => void;
+  moveToRevision: (move: {
+    trajectoryId: string;
+    revisionId: string;
+    enrollments?: Enrollment[];
+  }) => void;
 };
 
-type ImportedTrajectory = Pick<Trajectory, "curriculumPath"> & ImportedContent;
+type ImportedTrajectory = Pick<Trajectory, "curriculumPath" | "revisionId"> &
+  ImportedContent;
 
-// Before version 4, trajectories had no grading scale, and before version 5
-// enrollments referenced courses by the number the curriculum file gave them.
-type PersistedTrajectory = Omit<Trajectory, "gradingScale" | "enrollments"> &
-  Partial<Pick<Trajectory, "gradingScale">> & {
+// Before version 4, trajectories had no grading scale, before version 5
+// enrollments referenced courses by the number the curriculum file gave them,
+// and before version 6 trajectories had no revision.
+type PersistedTrajectory = Omit<
+  Trajectory,
+  "gradingScale" | "enrollments" | "revisionId"
+> &
+  Partial<Pick<Trajectory, "gradingScale" | "revisionId">> & {
     enrollments: (Omit<Enrollment, "courseId"> & { courseId: number })[];
   };
 
@@ -103,8 +110,8 @@ function migrateToCurriculumFile(
 function migrateToStableCourseIds({
   enrollments,
   ...trajectory
-}: PersistedTrajectory): Omit<Trajectory, "gradingScale"> &
-  Partial<Pick<Trajectory, "gradingScale">> {
+}: PersistedTrajectory): Omit<Trajectory, "gradingScale" | "revisionId"> &
+  Partial<Pick<Trajectory, "gradingScale" | "revisionId">> {
   const courseIds = LEGACY_COURSE_IDS[trajectory.curriculumPath] ?? {};
   return {
     ...trajectory,
@@ -131,6 +138,7 @@ export function migrateTrajectoryState(
     ...state,
     trajectories: state.trajectories.map((trajectory) => ({
       gradingScale: DEFAULT_GRADING_SCALE,
+      revisionId: null,
       ...(version < 5
         ? migrateToStableCourseIds(migrateToCurriculumFile(trajectory))
         : (trajectory as unknown as Trajectory)),
@@ -144,11 +152,12 @@ export const useTrajectoryStore = create<TrajectoryState & TrajectoryActions>()(
       trajectories: [],
       activeTrajectoryId: null,
 
-      addTrajectory: ({ curriculumPath, entry, curriculum }) =>
+      addTrajectory: ({ curriculumPath, revisionId, entry, curriculum }) =>
         set((state) => {
           const trajectory = {
             id: nanoid(),
             curriculumPath,
+            revisionId,
             entry,
             gradingScale: DEFAULT_GRADING_SCALE,
             enrollments: createEnrollments({ entry, curriculum }),
@@ -197,14 +206,28 @@ export const useTrajectoryStore = create<TrajectoryState & TrajectoryActions>()(
             t.id === state.activeTrajectoryId ? { ...t, ...content } : t,
           ),
         })),
+
+      moveToRevision: ({ trajectoryId, revisionId, enrollments }) =>
+        set((state) => ({
+          trajectories: state.trajectories.map((t) =>
+            t.id === trajectoryId
+              ? { ...t, revisionId, enrollments: enrollments ?? t.enrollments }
+              : t,
+          ),
+        })),
     }),
     {
       name: "curriculum-storage",
-      version: 5,
+      version: 6,
       migrate: migrateTrajectoryState,
     },
   ),
 );
+
+export function getActiveTrajectory() {
+  const { trajectories, activeTrajectoryId } = useTrajectoryStore.getState();
+  return trajectories.find((t) => t.id === activeTrajectoryId);
+}
 
 export function useActiveTrajectory() {
   return useTrajectoryStore((state) =>

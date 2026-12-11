@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import AreasLegend from "@/components/curriculum/areas-legend";
 import NewTrajectoryFlow from "@/components/dashboard/new-trajectory-flow";
+import RevisionUpgradeDialog from "@/components/dashboard/revision-upgrade-dialog";
 import Sidebar from "@/components/dashboard/sidebar";
 import TrajectoryBoard from "@/components/trajectory/trajectory-board";
 import { Button } from "@/components/ui/button";
@@ -21,12 +22,14 @@ import { useHistory } from "@/hooks/use-history";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePreferencesStore } from "@/stores/preferences";
 import {
+  getActiveTrajectory,
   useActiveTrajectory,
   useHasHydrated,
   useTrajectoryStore,
 } from "@/stores/trajectory";
 import type { CatalogInstitution, Curriculum } from "@/types/curriculum";
 import type {
+  BaseCurriculum,
   ChangeNotice,
   Enrollment,
   GradingScale,
@@ -39,20 +42,36 @@ import {
   findCatalogProgram,
   getProgramPath,
 } from "@/utils/curriculum";
-import { fetchCurriculum } from "@/utils/curriculum-file";
+import { fetchCurrentRevision, fetchRevision } from "@/utils/curriculum-file";
 import { getCumulativeAverage } from "@/utils/grades";
 import { PROGRAM_PARAM } from "@/utils/routes";
 import { parseSidebarWidth } from "@/utils/sidebar-width";
+import {
+  loadBaseCurriculum,
+  type NewerRevision,
+  type RevisionSource,
+} from "@/utils/trajectory/base-curriculum";
 import {
   createEnrollments,
   settleEnrollments,
 } from "@/utils/trajectory/layout";
 import { getTrajectoryStats } from "@/utils/trajectory/progress";
+import { upgradeEnrollments } from "@/utils/trajectory/revisions";
 
 type LoadedCurriculum = {
-  path: string;
+  key: string;
   curriculum: Curriculum | null;
+  newer: NewerRevision | null;
 };
+
+const catalogRevisions: RevisionSource = {
+  current: (curriculumPath) =>
+    fetchCurrentRevision(curriculumPath).catch(() => null),
+  revision: fetchRevision,
+};
+
+const getLoadKey = (trajectoryId: string, revisionId: string | null) =>
+  `${trajectoryId}@${revisionId ?? ""}`;
 
 export function DashboardLoader() {
   return (
@@ -73,6 +92,7 @@ export default function ClientSideDashboard({
   const removeActiveTrajectory = useTrajectoryStore(
     (state) => state.removeActiveTrajectory,
   );
+  const moveToRevision = useTrajectoryStore((state) => state.moveToRevision);
   const [loaded, setLoaded] = useState<LoadedCurriculum | null>(null);
   const [importedId, setImportedId] = useState<string | null>(null);
   const searchParams = useSearchParams();
@@ -87,26 +107,70 @@ export default function ClientSideDashboard({
     ),
   );
 
-  const activePath = activeTrajectory?.curriculumPath;
-  const loadedPath = loaded?.path;
+  const activeKey =
+    activeTrajectory &&
+    getLoadKey(activeTrajectory.id, activeTrajectory.revisionId);
+  const loadedKey = loaded?.key;
 
   useEffect(() => {
-    if (!activePath || loadedPath === activePath) return;
+    if (!activeKey || loadedKey === activeKey) return;
+    const trajectory = getActiveTrajectory();
+    if (!trajectory) return;
 
     let isCurrent = true;
 
-    fetchCurriculum(activePath)
-      .then((curriculum) => {
-        if (isCurrent) setLoaded({ path: activePath, curriculum });
+    loadBaseCurriculum(trajectory, catalogRevisions)
+      .then(({ revisionId, curriculum, newer }) => {
+        if (!isCurrent) return;
+        setLoaded({
+          key: getLoadKey(trajectory.id, revisionId),
+          curriculum,
+          newer,
+        });
+        if (revisionId !== trajectory.revisionId)
+          moveToRevision({ trajectoryId: trajectory.id, revisionId });
       })
       .catch(() => {
-        if (isCurrent) setLoaded({ path: activePath, curriculum: null });
+        if (isCurrent)
+          setLoaded({ key: activeKey, curriculum: null, newer: null });
       });
 
     return () => {
       isCurrent = false;
     };
-  }, [activePath, loadedPath]);
+  }, [activeKey, loadedKey, moveToRevision]);
+
+  function showCreated(base: BaseCurriculum) {
+    const { activeTrajectoryId } = useTrajectoryStore.getState();
+    if (!activeTrajectoryId) return;
+    setLoaded({
+      key: getLoadKey(activeTrajectoryId, base.revisionId),
+      curriculum: base.curriculum,
+      newer: null,
+    });
+    window.history.replaceState(null, "", "/dashboard");
+  }
+
+  function acceptNewerRevision() {
+    const trajectory = getActiveTrajectory();
+    const newer = loaded?.newer;
+    if (!trajectory || !newer) return;
+    setLoaded({
+      key: getLoadKey(trajectory.id, newer.revisionId),
+      curriculum: newer.curriculum,
+      newer: null,
+    });
+    moveToRevision({
+      trajectoryId: trajectory.id,
+      revisionId: newer.revisionId,
+      enrollments: upgradeEnrollments(trajectory.enrollments, {
+        entry: trajectory.entry,
+        curriculum: newer.curriculum,
+        upgrade: newer.upgrade,
+      }),
+    });
+    toast.add({ title: "Malla actualizada" });
+  }
 
   if (!hasHydrated) return <DashboardLoader />;
 
@@ -115,21 +179,16 @@ export default function ClientSideDashboard({
       <NewTrajectoryFlow
         catalog={catalog}
         requested={requested}
-        onImport={(path, curriculum) => {
-          setLoaded({ path, curriculum });
+        onImport={(base) => {
           setImportedId(useTrajectoryStore.getState().activeTrajectoryId);
-          window.history.replaceState(null, "", "/dashboard");
+          showCreated(base);
         }}
-        onLoadFile={(path, curriculum) => {
-          setLoaded({ path, curriculum });
-          window.history.replaceState(null, "", "/dashboard");
-        }}
+        onLoadFile={showCreated}
       />
     );
   }
 
-  if (loaded?.path !== activeTrajectory.curriculumPath)
-    return <DashboardLoader />;
+  if (!loaded || loaded.key !== activeKey) return <DashboardLoader />;
 
   if (!loaded.curriculum) {
     return (
@@ -143,12 +202,23 @@ export default function ClientSideDashboard({
   }
 
   return (
-    <TrajectoryDashboard
-      key={activeTrajectory.id}
-      trajectory={activeTrajectory}
-      curriculum={loaded.curriculum}
-      isNew={activeTrajectory.id === importedId}
-    />
+    <>
+      <TrajectoryDashboard
+        key={activeKey}
+        trajectory={activeTrajectory}
+        curriculum={loaded.curriculum}
+        isNew={activeTrajectory.id === importedId}
+      />
+      {loaded.newer && (
+        <RevisionUpgradeDialog
+          base={loaded.curriculum}
+          newer={loaded.newer}
+          gradingScale={activeTrajectory.gradingScale}
+          onAccept={acceptNewerRevision}
+          onDecline={() => setLoaded({ ...loaded, newer: null })}
+        />
+      )}
+    </>
   );
 }
 

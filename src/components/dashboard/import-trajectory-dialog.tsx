@@ -20,16 +20,14 @@ import {
 } from "@/components/ui/adaptive-dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
-import type { Curriculum } from "@/types/curriculum";
 import type {
+  BaseCurriculum,
   Enrollment,
   ImportedContent,
-  Trajectory,
 } from "@/types/trajectory";
-import { fetchCurriculum } from "@/utils/curriculum-file";
+import { fetchCurrentRevision } from "@/utils/curriculum-file";
 import {
   type ImportResult,
-  type ImportTarget,
   importTrajectory,
   readCurriculumPath,
 } from "@/utils/trajectory-file/import";
@@ -40,8 +38,7 @@ import {
 } from "@/utils/trajectory-file/summary";
 import { readWorkbook } from "@/utils/trajectory-file/workbook";
 
-type ImportedFile = Pick<Trajectory, "curriculumPath"> &
-  ImportedContent & { curriculum: Curriculum };
+type ImportedFile = BaseCurriculum & ImportedContent;
 
 type Step =
   | { kind: "CHOOSE" }
@@ -50,7 +47,7 @@ type Step =
   | {
       kind: "PREVIEW";
       fileName: string;
-      target: ImportTarget;
+      target: BaseCurriculum;
       result: ImportResult;
       summary: ImportSummary | null;
     };
@@ -71,7 +68,7 @@ class ImportFailure extends Error {}
 
 async function readFile(
   file: File,
-  target: ImportTarget | null,
+  target: BaseCurriculum | null,
   current: Enrollment[] | null,
 ): Promise<Step> {
   const tables = await readWorkbook(await file.arrayBuffer()).catch(() => {
@@ -87,12 +84,14 @@ async function readFile(
       throw new ImportFailure(
         "El archivo no indica su malla: revisa institution, program y effective_year en la hoja trajectory.",
       );
-    const curriculum = await fetchCurriculum(curriculumPath).catch(() => {
+    const { revisionId, curriculum } = await fetchCurrentRevision(
+      curriculumPath,
+    ).catch(() => {
       throw new ImportFailure(
         `No encontramos la malla ${curriculumPath} en Mi Malla.`,
       );
     });
-    resolved = { curriculumPath, curriculum };
+    resolved = { curriculumPath, revisionId, curriculum };
   }
 
   const result = importTrajectory(tables, resolved);
@@ -200,7 +199,7 @@ export default function ImportTrajectoryDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  target: ImportTarget | null;
+  target: BaseCurriculum | null;
   current: Enrollment[] | null;
   onImport: (imported: ImportedFile) => void;
 }) {

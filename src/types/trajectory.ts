@@ -53,6 +53,7 @@ export type Entry = {
 export type Trajectory = {
   id: string;
   curriculumPath: string;
+  revisionId: string | null;
   entry: Entry;
   gradingScale: GradingScale;
   enrollments: Enrollment[];
@@ -65,6 +66,13 @@ export type TrajectoryContent = Pick<
 >;
 
 export type ImportedContent = Pick<Trajectory, "entry"> & TrajectoryContent;
+
+export type BaseCurriculum = Pick<
+  Trajectory,
+  "curriculumPath" | "revisionId"
+> & {
+  curriculum: Curriculum;
+};
 
 export type TrajectoryContext = {
   entry: Entry;

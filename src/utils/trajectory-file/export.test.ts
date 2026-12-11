@@ -20,6 +20,7 @@ const curriculum = {
 const trajectory: Trajectory = {
   id: "t1",
   curriculumPath: "uch/quimica-y-farmacia/2022",
+  revisionId: "rev_0123456789abcdef",
   entry: { year: 2023, term: 1 },
   gradingScale: { min: 1, max: 7, passing: 4 },
   enrollments: [
