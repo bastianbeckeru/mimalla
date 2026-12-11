@@ -110,8 +110,12 @@ _Avoid_: Main, head, latest
 To add to the catalog a curriculum for a program and effective year that has none. A program has at most one curriculum per effective year.
 
 **Proposal**:
-A change to a curriculum, made in the builder, that becomes its current revision once approved. Shown in the UI as "propuesta de cambios".
+A change to a curriculum, made in the builder, that becomes its current revision once approved. It is open, approved (merged into a new revision) or closed, and its author can update it while it is open. Shown in the UI as "propuesta de cambios".
 _Avoid_: Pull request, suggestion, request
+
+**Review**:
+A signed-in user's approval or objection of someone else's open proposal. Approvals count toward community approval, and a single objection prevents it. Updating a proposal clears its reviews. Shown in the UI as "apruebo" and "objeto".
+_Avoid_: Vote, like
 
 **Conflict**:
 A field that both a proposal and the current revision changed since the proposal started, in a course, an area, a track or the details of the curriculum, so the proposal cannot be approved until its author updates it.

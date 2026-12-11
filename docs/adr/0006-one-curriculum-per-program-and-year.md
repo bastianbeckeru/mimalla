@@ -4,7 +4,7 @@ status: accepted
 
 # One curriculum per program and effective year, changed through proposals
 
-**Partly implemented (#59): publishing, maintainers, proposals and their daily limits. Approving, closing and merging proposals, community approval and maintainer replacement are not implemented yet.**
+**Partly implemented: publishing, maintainers, proposals and their daily limits (#59); approving, closing and merging proposals, comments, approvals and objections, and community approval (#60). Adding, inviting and replacing maintainers are not implemented yet.**
 
 A program has at most one curriculum per effective year in the catalog. Anyone signed in can publish a curriculum for a program and year that has none, and becomes its maintainer; for one that exists, every change is a proposal made in the builder, which a maintainer approves or closes, as with a pull request. We chose a single curriculum over competing public forks because forks split students of the same program across curriculums that drift apart, and a fix made in one never reaches the others. A personal copy is still the builder and its curriculum file.
 
